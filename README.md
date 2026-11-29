@@ -462,4 +462,7 @@ particle-slider merge --model krea-2 --slider final-boss.safetensors 1 --slider 
 
 Load the resulting file in the Krea2 ComfyUI node or pass its path as
 `--load_te_lora blend.safetensors` in a normal live Krea2 sample command.
-Strength one applies the signed mix. Strength zero gives the base model.
+For a staged pipeline, assign `pipe.transformer = load_model(pipe.transformer, path)`
+and call `set_strength(pipe.transformer, value)` from `krea2.merged_lora`.
+This loader also accepts native Diffusers and ComfyUI Krea2 LoRAs and PEFT
+directories. Strength one applies the signed mix. Strength zero gives the base model.

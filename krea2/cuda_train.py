@@ -103,6 +103,9 @@ class CudaUNI:
         gc.collect()
         torch.cuda.empty_cache()
         if args.load_te_lora:
+            selected = Path(args.load_te_lora)
+            if selected.name == "adapter_model.safetensors" and (selected.parent / "adapter_config.json").is_file():
+                args.load_te_lora = str(selected.parent)
             from krea2.merged_lora import load_model
             self.model = load_model(self.pipe.transformer, args.load_te_lora)
         else:
@@ -461,7 +464,7 @@ def train_cuda(args, prompts, meta, formulation):
                    for p in ([Path(args.load_te_lora)] if Path(args.load_te_lora).is_file()
                              else Path(args.load_te_lora).iterdir()) if p.is_file()},
             provenance='verified GAN sidecar' if (Path(args.load_te_lora) / 'adapter_identity.json').exists()
-                       else 'signed LoRA merge' if Path(args.load_te_lora).is_file()
+                       else 'single-file LoRA' if Path(args.load_te_lora).is_file()
                        else 'legacy PEFT; training objective and step unverified')
             if args.load_te_lora else None))
     root = Path(__file__).resolve().parents[1]
