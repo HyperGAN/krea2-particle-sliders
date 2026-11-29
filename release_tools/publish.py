@@ -28,6 +28,8 @@ def release_files(folder):
 
 
 def validate(folder):
+    if not __debug__:
+        raise RuntimeError('Release verification requires Python assertions. Run without -O or PYTHONOPTIMIZE.')
     torch.set_num_threads(4)
     catalog = json.loads((folder / 'catalog.json').read_text())
     assert [e['id'] for e in catalog['sliders']] == ['final-boss', 'eldritch']

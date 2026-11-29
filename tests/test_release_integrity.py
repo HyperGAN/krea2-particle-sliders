@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -10,6 +13,14 @@ from PIL import Image
 
 from release_tools import distill
 from scripts import finish_final_boss_samples as recovery
+
+
+def test_publish_refuses_optimized_python_before_release_io(tmp_path):
+    script = Path(__file__).resolve().parents[1] / 'release_tools/publish.py'
+    result = subprocess.run([sys.executable, '-O', str(script), '--folder', str(tmp_path)],
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and 'requires Python assertions' in result.stderr
+    assert not list(tmp_path.iterdir())
 
 
 def release_runtime(tmp_path):

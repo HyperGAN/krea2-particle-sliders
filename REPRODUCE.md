@@ -57,6 +57,15 @@ python scripts/train_krea2.py --live [same training arguments] \
   --save_dir outputs/new-gan-continuation
 ```
 
+New runs capture the adapter-disabled verification image before the first
+update. A continuation with the same sample seed and size carries that image
+forward. A new output with different sample settings measures a matching
+reference against the frozen model before restoring the adapter. The verifier
+compares the final OFF render against this reference, including for budgets
+shorter than the checkpoint interval. Earlier runs still use their recorded
+first-checkpoint preview. Resume source identity is exact. Use the source
+commit in the original run manifest when continuing an earlier cohort.
+
 Live inference now reaches the actual native PEFT loader. Use an empty output
 directory. New GAN checkpoints validate their model identity and artifact hashes;
 historical PEFT folders are explicitly recorded as unverified training provenance:

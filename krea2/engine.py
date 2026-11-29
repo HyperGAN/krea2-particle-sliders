@@ -80,6 +80,8 @@ class Krea2Rows:
         templates = {pair: projected[i] for i, pair in enumerate(pairs)}
         features, identities = [], []
         energy, count = 0., 0
+        edited_pairs = {(r['prompt'], r['positive']) for r in self.edit}
+        pairs_with_contrast = set()
         for holding, pool in ((False, self.edit), (True, self.preserve)):
             for record in pool:
                 if (not torch.isfinite(record['t']).all() or record['t'].numel() != 1
@@ -91,8 +93,14 @@ class Krea2Rows:
                 if holding and (record['prompt'] != record['positive'] or not torch.equal(fields[1], fields[2])):
                     raise ValueError('preservation must target its exact frozen neutral response')
                 if not holding:
+                    pair = (record['prompt'], record['positive'])
+                    if pair[0] == pair[1]:
+                        raise ValueError('edit teacher requires distinct positive and neutral prompts')
                     delta = fields[1].double() - fields[2].double()
-                    energy += float(delta.square().sum())
+                    row_energy = float(delta.square().sum())
+                    if row_energy > 0:
+                        pairs_with_contrast.add(pair)
+                    energy += row_energy
                     count += delta.numel()
                 feature = templates[(record['prompt'], record['positive'])].clone()
                 feature[0] = float(record['t']) / 1000.
@@ -100,9 +108,9 @@ class Krea2Rows:
                 identities.append({k: tensor_identity(record[k]) for k in ('z', 't', 'teacher', 'baseline')})
         self.features = torch.stack(features)
         self.condition_width = self.features.shape[1]
+        if edited_pairs != pairs_with_contrast or not math.isfinite(energy):
+            raise ValueError('nonzero finite training edit contrast required for every prompt pair')
         self.response_scale = math.sqrt(energy / count)
-        if not math.isfinite(self.response_scale) or self.response_scale <= 0:
-            raise ValueError('nonzero finite training edit contrast required')
         self._identity = dict(schema='krea2-native-response-cache-v1', cache_sha256=cache_sha256,
             cache_key=deepcopy(cache['key']), tensors=identities,
             contexts={p: {k: tensor_identity(v) for k, v in c.items()} for p, c in self.contexts.items()},
