@@ -21,7 +21,7 @@ import time
 import numpy as np
 import torch
 from particle_sliders.lifecycle import advance, atomic_save
-from peft import LoraConfig, get_peft_model, get_peft_model_state_dict, PeftModel
+from peft import LoraConfig, get_peft_model, get_peft_model_state_dict
 from PIL import Image, ImageDraw
 
 from krea2.checkpoints import verified_checkpoint
@@ -105,8 +105,11 @@ class CudaUNI:
         gc.collect()
         torch.cuda.empty_cache()
         if args.load_te_lora:
-            self.model = PeftModel.from_pretrained(
-                self.pipe.transformer, args.load_te_lora, is_trainable=False)
+            selected = Path(args.load_te_lora)
+            if selected.name == "adapter_model.safetensors" and (selected.parent / "adapter_config.json").is_file():
+                args.load_te_lora = str(selected.parent)
+            from krea2.merged_lora import load_model
+            self.model = load_model(self.pipe.transformer, args.load_te_lora)
         else:
             self.model = get_peft_model(self.pipe.transformer, LoraConfig(
                 r=args.rank, lora_alpha=args.rank,
@@ -464,8 +467,10 @@ def train_cuda(args, prompts, meta, formulation):
         formulation=formulation,
         loaded_adapter=(dict(path=str(Path(args.load_te_lora).resolve()),
             files={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                   for p in Path(args.load_te_lora).iterdir() if p.is_file()},
+                   for p in ([Path(args.load_te_lora)] if Path(args.load_te_lora).is_file()
+                             else Path(args.load_te_lora).iterdir()) if p.is_file()},
             provenance='verified GAN sidecar' if (Path(args.load_te_lora) / 'adapter_identity.json').exists()
+                       else 'single-file LoRA' if Path(args.load_te_lora).is_file()
                        else 'legacy PEFT; training objective and step unverified')
             if args.load_te_lora else None))
     root = Path(__file__).resolve().parents[1]

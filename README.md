@@ -444,3 +444,25 @@ Independently authored source code is [MIT](https://huggingface.co/ntc-ai/krea2-
 Learning-rate controls and preserved defaults: [LEARNING-RATES.md](LEARNING-RATES.md).
 
 Earlier training environments and install instructions are in the [archived source](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656). Packaging and CPU qualification receipts are in the [archived evidence tree](https://github.com/HyperGAN/krea2-particle-sliders/tree/f737a5cfbf48a01907125ebc3b5164b1f44291c5/evidence).
+
+### Merge sliders
+
+The shared `particle-slider merge` task combines ordinary Krea2 LoRAs at
+the requested signed strengths. Each input may have a different rank or
+embedded alpha. The task maps the published Krea2 Diffusers, PEFT and ComfyUI
+names onto their native projections. In an existing Krea2 environment, install
+the standalone companion from the Particle Sliders checkout with
+`python -m pip install /path/to/particle-sliders/packages/particle-slider-merging`.
+The companion also exposes the command below through
+`python -m particle_slider_merging.task` for pinned older core environments.
+
+```sh
+particle-slider merge --model krea-2 --slider final-boss.safetensors 1 --slider eldritch.safetensors -0.5 --out blend.safetensors
+```
+
+Load the resulting file in the Krea2 ComfyUI node or pass its path as
+`--load_te_lora blend.safetensors` in a normal live Krea2 sample command.
+For a staged pipeline, assign `pipe.transformer = load_model(pipe.transformer, path)`
+and call `set_strength(pipe.transformer, value)` from `krea2.merged_lora`.
+This loader also accepts native Diffusers and ComfyUI Krea2 LoRAs and PEFT
+directories. Strength one applies the signed mix. Strength zero gives the base model.
