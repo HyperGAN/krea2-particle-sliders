@@ -449,8 +449,12 @@ Earlier training environments and install instructions are in the [archived sour
 
 The shared `particle-slider merge` task combines ordinary Krea2 LoRAs at
 the requested signed strengths. Each input may have a different rank or
-embedded alpha. Use inputs from the same serialization family, such as two
-Diffusers exports or two ComfyUI exports.
+embedded alpha. The task maps the published Krea2 Diffusers, PEFT and ComfyUI
+names onto their native projections. In an existing Krea2 environment, install
+the standalone companion from the Particle Sliders checkout with
+`python -m pip install /path/to/particle-sliders/packages/particle-slider-merging`.
+The companion also exposes the command below through
+`python -m particle_slider_merging.task` for pinned older core environments.
 
 ```sh
 particle-slider merge --model krea-2 --slider final-boss.safetensors 1 --slider eldritch.safetensors -0.5 --out blend.safetensors

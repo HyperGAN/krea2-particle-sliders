@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+merge = ["particle-slider-merging>=0.2,<0.3"]
 native = ["diffusers>=0.40.0.dev0", "peft>=0.20,<1", "transformers>=5.15,<6", "torchvision>=0.21,<1", "safetensors>=0.4,<1", "Pillow>=13.0.0", "numpy"]
 test = ["pytest>=8"]
 
