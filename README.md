@@ -444,3 +444,18 @@ Independently authored source code is [MIT](https://huggingface.co/ntc-ai/krea2-
 Learning-rate controls and preserved defaults: [LEARNING-RATES.md](LEARNING-RATES.md).
 
 Earlier training environments and install instructions are in the [archived source](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656). Packaging and CPU qualification receipts are in the [archived evidence tree](https://github.com/HyperGAN/krea2-particle-sliders/tree/f737a5cfbf48a01907125ebc3b5164b1f44291c5/evidence).
+
+### Merge sliders
+
+The shared `particle-slider merge` task combines ordinary Krea2 LoRAs at
+the requested signed strengths. Each input may have a different rank or
+embedded alpha. Use inputs from the same serialization family, such as two
+Diffusers exports or two ComfyUI exports.
+
+```sh
+particle-slider merge --model krea-2 --slider final-boss.safetensors 1 --slider eldritch.safetensors -0.5 --out blend.safetensors
+```
+
+Load the resulting file in the Krea2 ComfyUI node or pass its path as
+`--load_te_lora blend.safetensors` in a normal live Krea2 sample command.
+Strength one applies the signed mix. Strength zero gives the base model.

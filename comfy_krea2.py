@@ -92,7 +92,10 @@ class Krea2BboxLora:
         state = load_file(str(path))
         # Diffusers stores alpha in its safetensors metadata; Comfy uses tensors.
         config = json.loads(metadata.get('lora_adapter_metadata', '{}'))
-        if config.get('transformer.alpha_pattern'):
+        merged = metadata.get('particle_slider_method') == 'lora_rank_concat'
+        if merged and metadata.get('particle_slider_model') not in ('krea2', 'krea-2'):
+            raise ValueError('Use a Krea2 merge for this diffusion model')
+        if config.get('transformer.alpha_pattern') and not merged:
             raise ValueError('Use the ComfyUI export for a per-projection alpha adapter')
         alpha = config.get('transformer.lora_alpha')
         if alpha is not None:
@@ -100,7 +103,7 @@ class Krea2BboxLora:
                 raise ValueError('Invalid embedded LoRA alpha')
             for key in keys:
                 if key.endswith('.lora_A.weight'):
-                    state.setdefault(key.removesuffix('.lora_A.weight') + '.alpha', torch.tensor(float(alpha)))
+                    state.setdefault(key.removesuffix('.lora_A.weight') + '.alpha', torch.tensor(float(state[key].shape[0] if merged else alpha)))
         mapping = comfy.lora.model_lora_keys_unet(clone.model, {})
         patches = comfy.lora.load_lora(state, mapping)
         expected = sum(key.endswith(('.lora_A.weight', '.lora_down.weight')) for key in state)
