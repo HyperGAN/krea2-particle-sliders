@@ -130,6 +130,19 @@ def test_cache_conditioning_and_checkpoint_drift_rejected():
     assert a.row.guidance == 1 and a.row.scale == 1
 
 
+def test_cache_checks_edit_contrast_per_prompt_pair_over_all_timesteps():
+    from krea2.engine import Krea2Rows
+    native, cache, _ = fixture()
+    empty = deepcopy(cache['edit'][0])
+    empty.update(positive='hold', teacher=empty['baseline'].clone())
+    cache['edit'].append(empty)
+    with pytest.raises(ValueError, match='every prompt pair'):
+        Krea2Rows(native, cache, cache_sha256='mixed-pair-fixture')
+    # A zero response at just one time is valid for a pair with real signal.
+    empty['positive'] = 'positive'
+    Krea2Rows(native, cache, cache_sha256='per-time-fixture')
+
+
 def test_contract_binds_model_skeleton_schedule_and_sources(tmp_path):
     args = parse_args(['--live'])
     first = run_contract(args, [])
@@ -182,6 +195,7 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
         mask = torch.tensor([[True, True, False]])
         native.embeddings = {text: (embedding + (.2 if text == 'positive' else 0.), mask)
                              for text in texts}
+        live.write_json(out / 'prompt_token_counts.json', {text: 1 for text in texts})
         native.generate = lambda *a: Image.new('RGB', (32, 32), 'white')
         return native
     def crashing_builder(*args, **kwargs):
@@ -226,13 +240,35 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
     assert (original / 'train.jsonl').read_bytes() == log
     assert json.loads((continued / 'run.json').read_text())['continued_from'] == str(checkpoint)
     assert json.loads((continued / 'checkpoint-0005/adapter_identity.json').read_text())['completed_steps'] == 5
+    assert (continued / live.OFF_BASELINE).read_bytes() == (original / live.OFF_BASELINE).read_bytes()
     # Fresh same-contract native run gives exactly the resumed adapter/optimizer/sampler bytes.
     monkeypatch.setattr(bridge, 'build_game', actual_builder)
-    args.resume, args.save_dir = None, str(tmp_path / 'full')
+    args.resume, args.save_dir, args.save_every = None, str(tmp_path / 'full'), 10
     train(args)
     full = torch.load(tmp_path / 'full/checkpoint-0005/training_state.pt', weights_only=True)
     resumed = torch.load(continued / 'checkpoint-0005/training_state.pt', weights_only=True)
     equal(full, resumed)
+    assert (tmp_path / 'full' / live.OFF_BASELINE).is_file()
+    # Completing a new branch from the final step still needs local weights.
+    args.resume, args.save_dir = str(continued / 'checkpoint-0005'), str(tmp_path / 'final-branch')
+    train(args)
+    final = tmp_path / 'final-branch'
+    assert (final / live.OFF_BASELINE).read_bytes() == (continued / live.OFF_BASELINE).read_bytes()
+    equal(full, torch.load(final / 'checkpoint-0005/training_state.pt', weights_only=True))
+    from scripts import verify_slider_run
+    for branch in (continued, tmp_path / 'full', final):
+        monkeypatch.setattr(sys, 'argv', ['verify_slider_run', str(branch), '--visual-review', 'CPU fixture',
+                                          '--cpu-tests-passed', '1'])
+        verify_slider_run.main()
+        receipt = json.loads((branch / 'verification.json').read_text())
+        assert receipt['scale_zero_reference'] == live.OFF_BASELINE
+        assert receipt['sample_files_verified'] == 9
+    with (final / 'checkpoint-0005/training_state.pt').open('ab') as stream:
+        stream.write(b'stale state')
+    args.resume, args.save_dir = str(final / 'checkpoint-0005'), str(tmp_path / 'invalid')
+    with pytest.raises(ValueError, match='checksum differs'):
+        train(args)
+    assert not (tmp_path / 'invalid').exists()
     assert not torch.cuda.is_initialized()
 
 

@@ -22,7 +22,7 @@ def main():
         shutil.copyfile(source, recovery / source.name)
     args = Namespace(**json.loads((out / 'run.json').read_text()))
     args.resume = None
-    args.load_te_lora = str(out / 'checkpoint-0400')
+    args.load_te_lora = str(out / f"checkpoint-{getattr(args, 'steps', 400):04d}")
     torch.set_num_threads(8)
     torch.cuda.set_device(args.device)
     status = json.loads((out / 'status.json').read_text())
@@ -31,14 +31,18 @@ def main():
     write_json(out / 'status.json', status)
     try:
         backend = CudaUNI(args, [HELDOUT], recovery)
-        rows = json.loads((out / 'prompts.json').read_text())
-        verify = [('knight', rows[0]['neutral']), ('cave-warrior', rows[4]['neutral']),
-                  ('heldout-bridge', HELDOUT), ('fruit-control', 'a bowl of fruit on a table')]
+        if hasattr(args, 'verification_prompts'):
+            verify = args.verification_prompts.items()
+        else:
+            rows = json.loads((out / 'prompts.json').read_text())
+            verify = [('knight', rows[0]['neutral']), ('cave-warrior', rows[min(4, len(rows)-1)]['neutral']),
+                      ('heldout-bridge', HELDOUT), ('fruit-control', 'a bowl of fruit on a table')]
         sample_meta = []
         for label, prompt in verify:
             for scale in (0., .5, 1.):
                 filename = f'{label}-scale-{scale:g}-seed-{args.sample_seed}.png'
-                assert (out / 'samples' / filename).is_file()
+                if not (out / 'samples' / filename).is_file():
+                    raise FileNotFoundError(out / 'samples' / filename)
                 sample_meta.append(dict(file=filename, prompt=prompt, scale=scale,
                                         seed=args.sample_seed, resolution=args.sample_resolution))
         # Round trip: compare the reloaded PEFT adapter to the training-process render.

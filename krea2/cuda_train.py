@@ -24,6 +24,7 @@ from particle_sliders.lifecycle import advance, atomic_save
 from peft import LoraConfig, get_peft_model, get_peft_model_state_dict, PeftModel
 from PIL import Image, ImageDraw
 
+from krea2.checkpoints import verified_checkpoint
 from krea2.grounding import check_token_budget, validate_grounding
 from krea2.live import load_krea2_bbox_pipeline
 
@@ -36,6 +37,7 @@ HELDOUT = ('A lone warrior guarding a volcanic bridge.\n'
            '@dramatic lighting, detailed fantasy game art; Digital illustration\n'
            '~A stone bridge above a glowing lava river.\n'
            'pe:1[220,80,780,950] An adult warrior in steel armor, holding a sword, standing guard.')
+OFF_BASELINE = 'preview-step-0000-scale-0.png'
 
 
 def write_json(path, data):
@@ -317,15 +319,11 @@ def validate_args(args):
 
 
 def validate_adapter_identity(path, current_contract):
-    from krea2.engine import file_digest
     path = Path(path)
-    sidecar = path / 'adapter_identity.json'
-    if not sidecar.exists():
+    if not (path / 'adapter_identity.json').exists():
         return None  # Historical PEFT adapter; no GAN training/resume claim.
-    data = json.loads(sidecar.read_text())
-    identity = data.get('model_identity')
-    if data.get('schema') != 'krea2-gan-adapter-v1' or not isinstance(identity, dict):
-        raise ValueError('invalid GAN adapter provenance')
+    data = verified_checkpoint(path)
+    identity = data['model_identity']
     for key in ('model_id', 'transformer_subfolder', 'revision', 'skeleton', 'skeleton_revision',
                 'local_transformer', 'local_skeleton', 'rank', 'frozen_model_sha256'):
         if identity.get(key) != current_contract.get(key):
@@ -333,23 +331,7 @@ def validate_adapter_identity(path, current_contract):
     if ('conditioning_identity' in identity and
             identity['conditioning_identity'] != current_contract.get('conditioning_identity')):
         raise ValueError('loaded adapter frozen conditioning differs')
-    checksums = data.get('files')
-    native = data.get('native_weights')
-    if (not isinstance(native, str) or Path(native).name != native or
-            not native.endswith('.safetensors') or native == 'adapter_model.safetensors'):
-        raise ValueError('invalid native adapter artifact name')
-    required = {'adapter_model.safetensors', 'adapter_config.json', 'training_state.pt', 'gan_adapter.pt', native}
-    actual = {p.name for p in path.iterdir() if p.is_file() and p.name != sidecar.name}
-    if not isinstance(checksums, dict) or not required <= set(checksums) or set(checksums) != actual:
-        raise ValueError('adapter receipt must cover exactly every checkpoint artifact')
-    for name, checksum in checksums.items():
-        if (Path(name).name != name or not isinstance(checksum, str) or
-                re.fullmatch(r'[0-9a-f]{64}', checksum) is None or file_digest(path / name) != checksum):
-            raise ValueError('loaded adapter checksum differs')
-    step = data.get('completed_steps')
-    if type(step) is not int or step < 1:
-        raise ValueError('invalid loaded adapter training step')
-    return step
+    return data['completed_steps']
 
 
 def run_contract(args, prompts):
@@ -387,6 +369,8 @@ def train_cuda(args, prompts, meta, formulation):
     for prompt in prompts:
         if prompt.action != 'enhance' or prompt.target != prompt.neutral:
             raise ValueError('live Krea2 GAN supports enhance with target == neutral only')
+        if not args.load_te_lora and (not prompt.positive.strip() or prompt.positive.strip() == prompt.neutral.strip()):
+            raise ValueError('edit teacher requires distinct positive and neutral prompts')
     contract = run_contract(args, prompts)
     out = Path(args.save_dir).resolve()
     if args.load_te_lora and out.exists() and any(out.iterdir()):
@@ -408,17 +392,25 @@ def train_cuda(args, prompts, meta, formulation):
         previous = json.loads((source_run / 'run.json').read_text())
         if previous.get('training_contract') != contract:
             raise ValueError('resume source/model/prompt/objective contract differs; use a new cohort')
+        receipt = verified_checkpoint(checkpoint)
         state = torch.load(checkpoint / 'training_state.pt', map_location='cpu', weights_only=True)
         if state.get('schema') != 'conditional-engine-v1':
             raise ValueError('legacy MSE checkpoints cannot resume the GAN objective')
         if type(state.get('completed_steps')) is not int or not 0 <= state['completed_steps'] <= args.steps:
             raise ValueError('invalid GAN checkpoint step')
+        if (receipt['completed_steps'] != state['completed_steps'] or
+                receipt['native_weights'] != previous['name'] + '.safetensors'):
+            raise ValueError('resume receipt differs from checkpoint step or export')
         records = [json.loads(line) for line in (source_run / 'train.jsonl').read_text().splitlines()]
         prefix = records[:state['completed_steps']]
         if [r['step'] for r in prefix] != list(range(1, state['completed_steps'] + 1)):
             raise ValueError('training log prefix differs from resume checkpoint')
         if out == source_run and len(records) != state['completed_steps']:
             raise ValueError('updates after checkpoint remain in log; resume into a new --save_dir to preserve them')
+        if out == source_run and any(previous[key] != getattr(args, key)
+                                     for key in ('name', 'sample_resolution', 'sample_seed',
+                                                 'control_prompt', 'final_resolution')):
+            raise ValueError('changed sample or export settings require a new --save_dir')
         if out != source_run:
             if out.exists() and any(out.iterdir()):
                 raise ValueError('continuation output must be a new empty directory')
@@ -436,9 +428,20 @@ def train_cuda(args, prompts, meta, formulation):
     torch.cuda.set_device(args.device)
     torch.set_float32_matmul_precision('high')
     control = args.control_prompt or meta.control_prompt
-    verify = [prompts[0].neutral, prompts[4].neutral if len(prompts) > 4 else prompts[-1].neutral,
-              HELDOUT, control]
-    verify_names = ['knight', 'cave-warrior', 'heldout-bridge', 'fruit-control']
+    # Keep the existing artifact names for gallery and recovery clients.
+    # Display the actual role and caption of each case for arbitrary datasets.
+    cases = {'knight': prompts[0].neutral}
+    titles = ['training row 1']
+    other = min(4, len(prompts) - 1)
+    if prompts[other].neutral != prompts[0].neutral:
+        cases['cave-warrior'] = prompts[other].neutral
+        titles.append(f'training row {other + 1}')
+    cases.update({'heldout-bridge': HELDOUT, 'fruit-control': control})
+    titles.extend(['bridge', 'control'])
+    if args.resume and out == source_run and previous.get('verification_prompts') != cases:
+        raise ValueError('changed verification prompts require a new --save_dir')
+    verify_names, verify = list(cases), list(cases.values())
+    training_texts = set(PRESERVE) | {text for p in prompts for text in (p.neutral, p.positive)}
     texts = [text for p in prompts for text in (p.target, p.neutral, p.positive, p.negative) if text]
     texts += list(PRESERVE) + verify
     prompt_hash = hashlib.sha256(json.dumps(texts).encode()).hexdigest()
@@ -453,8 +456,11 @@ def train_cuda(args, prompts, meta, formulation):
         objective='shared ConditionalParticleGAN adapter GAN: frozen positive velocity targets',
         optimized_mse=False, particles=None, preservation_sampling='4:1 balanced edit:preserve',
         teacher_trajectories='alternating neutral and positive, frozen, 8 steps, mu=1.15',
-        preservation=list(PRESERVE), fruit_is_verify_only=True,
+        preservation=list(PRESERVE), verification_prompts=cases,
+        verification_uses_training_text=({name: text in training_texts for name, text in cases.items()}
+                                         if not args.load_te_lora else None),
         scale_zero='adapter disabled exactly', minus_teacher=False,
+        verification_baseline=OFF_BASELINE if not args.load_te_lora else None,
         formulation=formulation,
         loaded_adapter=(dict(path=str(Path(args.load_te_lora).resolve()),
             files={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -484,6 +490,8 @@ def train_cuda(args, prompts, meta, formulation):
     if not manifest_path.exists():
         write_json(manifest_path, manifest)
     write_json(out / 'prompts.json', [vars(p) for p in prompts])
+    if args.resume and out == source_run:
+        (out / 'verification.json').unlink(missing_ok=True)
     status = dict(phase='loading', step=0, total_steps=args.steps)
     write_json(out / 'status.json', status)
     started = time.time()
@@ -498,6 +506,18 @@ def train_cuda(args, prompts, meta, formulation):
             status['loaded_adapter_steps'] = completed_steps
             status['training_performed'] = False
         else:
+            # Compare final OFF against the untouched adapter-disabled base,
+            # independently of the save interval. Preserve that measurement
+            # across branches when the prompt, seed and dimensions match.
+            if args.resume and (previous['sample_seed'], previous['sample_resolution']) == (
+                    args.sample_seed, args.sample_resolution):
+                baseline = source_run / OFF_BASELINE
+                if not baseline.is_file():
+                    raise FileNotFoundError(f'Missing pre-training scale-zero reference: {baseline}')
+                if out != source_run:
+                    shutil.copyfile(baseline, out / OFF_BASELINE)
+            else:
+                backend.generate(verify[0], 0., args.sample_seed, args.sample_resolution).save(out / OFF_BASELINE)
             cache_path = out / 'teacher_cache.pt'
             status['phase'] = 'teacher_cache'
             write_json(out / 'status.json', status)
@@ -526,8 +546,10 @@ def train_cuda(args, prompts, meta, formulation):
                 model_identity=cache_contract, total_steps=args.steps, seed=args.seed,
                 batch_size=args.gan_batch_size, preset=args.gan_preset, lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
             if args.resume:
-                game.load_state_dict(torch.load(Path(args.resume) / 'training_state.pt',
-                                                map_location='cpu', weights_only=True))
+                game.load_state_dict(state)
+                del state
+                if continuation is not None and game.completed_steps == args.steps:
+                    backend.checkpoint(game.completed_steps, game)
             write_json(out / 'gan_protocol.json', game.state_dict()['config'])
             status['phase'] = 'training'
             with (out / 'train.jsonl').open('a', buffering=1) as log:
@@ -549,7 +571,7 @@ def train_cuda(args, prompts, meta, formulation):
                                 image = backend.generate(verify[0], scale, args.sample_seed, args.sample_resolution)
                                 image.save(out / f'preview-step-{step:04d}-scale-{scale:g}.png')
                                 preview.append(image)
-                            make_grid([preview], (0., 1.), out / f'preview-step-{step:04d}.png', ['knight'])
+                            make_grid([preview], (0., 1.), out / f'preview-step-{step:04d}.png', titles[:1])
             completed_steps = game.completed_steps
             del game
             if backend.frozen_identity() != frozen_identity:
@@ -575,7 +597,7 @@ def train_cuda(args, prompts, meta, formulation):
                 write_json(out / 'status.json', status)
                 print(f'Sample: {filename}', flush=True)
             variants.append(row)
-        make_grid(variants, (0., .5, 1.), out / 'grid.png', verify_names)
+        make_grid(variants, (0., .5, 1.), out / 'grid.png', titles)
         write_json(samples / 'metadata.json', dict(samples=sample_meta, steps=8, guidance=0., mu=1.15))
         if args.final_resolution:
             for scale in (0., 1.):

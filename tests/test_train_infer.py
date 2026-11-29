@@ -38,6 +38,14 @@ def _run(script: str, args: list[str]) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.mark.parametrize('name', ['../outside', 'nested/file', 'adapter_model', '', '..'])
+def test_reject_invalid_export_names_before_training(tmp_path, name):
+    out = tmp_path / 'run'
+    with pytest.raises(ValueError, match='single filename component'):
+        train(parse_args(['--live', '--name', name, '--save_dir', str(out)]))
+    assert not out.exists()
+
+
 def test_help_names_product_and_shared_game():
     train_proc = _run("train_krea2.py", ["--help"])
     assert train_proc.returncode == 0, train_proc.stderr

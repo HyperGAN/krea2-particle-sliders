@@ -187,6 +187,9 @@ def _prompts_path(path: Path) -> Path:
 
 
 def train(args: argparse.Namespace) -> dict | Path:
+    if (not args.name.strip() or args.name in ('.', '..', 'adapter_model')
+            or any(c in args.name for c in ('/', '\\', '\0'))):
+        raise ValueError('--name must be a single filename component distinct from the PEFT adapter_model')
     assert_krea2_only(args.model_id, getattr(args, "transformer", None))
     assert_krea2_skeleton(str(args.skeleton_model))
     formulation = formulation_record(args.gan_preset)
