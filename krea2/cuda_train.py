@@ -24,6 +24,7 @@ from particle_sliders.lifecycle import advance, atomic_save
 from peft import LoraConfig, get_peft_model, get_peft_model_state_dict, PeftModel
 from PIL import Image, ImageDraw
 
+from krea2.checkpoints import verified_checkpoint
 from krea2.grounding import check_token_budget, validate_grounding
 from krea2.live import load_krea2_bbox_pipeline
 
@@ -318,15 +319,11 @@ def validate_args(args):
 
 
 def validate_adapter_identity(path, current_contract):
-    from krea2.engine import file_digest
     path = Path(path)
-    sidecar = path / 'adapter_identity.json'
-    if not sidecar.exists():
+    if not (path / 'adapter_identity.json').exists():
         return None  # Historical PEFT adapter; no GAN training/resume claim.
-    data = json.loads(sidecar.read_text())
-    identity = data.get('model_identity')
-    if data.get('schema') != 'krea2-gan-adapter-v1' or not isinstance(identity, dict):
-        raise ValueError('invalid GAN adapter provenance')
+    data = verified_checkpoint(path)
+    identity = data['model_identity']
     for key in ('model_id', 'transformer_subfolder', 'revision', 'skeleton', 'skeleton_revision',
                 'local_transformer', 'local_skeleton', 'rank', 'frozen_model_sha256'):
         if identity.get(key) != current_contract.get(key):
@@ -334,23 +331,7 @@ def validate_adapter_identity(path, current_contract):
     if ('conditioning_identity' in identity and
             identity['conditioning_identity'] != current_contract.get('conditioning_identity')):
         raise ValueError('loaded adapter frozen conditioning differs')
-    checksums = data.get('files')
-    native = data.get('native_weights')
-    if (not isinstance(native, str) or Path(native).name != native or
-            not native.endswith('.safetensors') or native == 'adapter_model.safetensors'):
-        raise ValueError('invalid native adapter artifact name')
-    required = {'adapter_model.safetensors', 'adapter_config.json', 'training_state.pt', 'gan_adapter.pt', native}
-    actual = {p.name for p in path.iterdir() if p.is_file() and p.name != sidecar.name}
-    if not isinstance(checksums, dict) or not required <= set(checksums) or set(checksums) != actual:
-        raise ValueError('adapter receipt must cover exactly every checkpoint artifact')
-    for name, checksum in checksums.items():
-        if (Path(name).name != name or not isinstance(checksum, str) or
-                re.fullmatch(r'[0-9a-f]{64}', checksum) is None or file_digest(path / name) != checksum):
-            raise ValueError('loaded adapter checksum differs')
-    step = data.get('completed_steps')
-    if type(step) is not int or step < 1:
-        raise ValueError('invalid loaded adapter training step')
-    return step
+    return data['completed_steps']
 
 
 def run_contract(args, prompts):
@@ -411,11 +392,15 @@ def train_cuda(args, prompts, meta, formulation):
         previous = json.loads((source_run / 'run.json').read_text())
         if previous.get('training_contract') != contract:
             raise ValueError('resume source/model/prompt/objective contract differs; use a new cohort')
+        receipt = verified_checkpoint(checkpoint)
         state = torch.load(checkpoint / 'training_state.pt', map_location='cpu', weights_only=True)
         if state.get('schema') != 'conditional-engine-v1':
             raise ValueError('legacy MSE checkpoints cannot resume the GAN objective')
         if type(state.get('completed_steps')) is not int or not 0 <= state['completed_steps'] <= args.steps:
             raise ValueError('invalid GAN checkpoint step')
+        if (receipt['completed_steps'] != state['completed_steps'] or
+                receipt['native_weights'] != previous['name'] + '.safetensors'):
+            raise ValueError('resume receipt differs from checkpoint step or export')
         records = [json.loads(line) for line in (source_run / 'train.jsonl').read_text().splitlines()]
         prefix = records[:state['completed_steps']]
         if [r['step'] for r in prefix] != list(range(1, state['completed_steps'] + 1)):

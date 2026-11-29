@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 from safetensors.torch import save_file
 import torch
+from krea2.checkpoints import file_digest
 
 
 @pytest.mark.parametrize('pretraining', [False, True])
@@ -32,6 +33,12 @@ def test_gan_verifier_reports_logged_losses_without_gradient_claim(tmp_path, mon
     factors = {module + '.lora_A.weight': torch.ones(2, 4), module + '.lora_B.weight': torch.ones(4, 2)}
     save_file({'base_model.model.' + k: v for k, v in factors.items()}, checkpoint / 'adapter_model.safetensors')
     save_file({'transformer.' + k: v for k, v in factors.items()}, checkpoint / 'fixture.safetensors')
+    for name in ('adapter_config.json', 'gan_adapter.pt', 'training_state.pt'):
+        (checkpoint / name).write_bytes(b'qualification fixture')
+    sidecar = checkpoint / 'adapter_identity.json'
+    identity = dict(schema='krea2-gan-adapter-v1', model_identity={}, completed_steps=2,
+                    native_weights='fixture.safetensors', files={p.name: file_digest(p) for p in checkpoint.iterdir()})
+    sidecar.write_text(json.dumps(identity))
     samples = tmp_path / 'samples'
     samples.mkdir()
     records = []
@@ -66,7 +73,19 @@ def test_gan_verifier_reports_logged_losses_without_gradient_claim(tmp_path, mon
             verifier.verify_samples(tmp_path, bad, run)
 
     if pretraining:
+        sidecar.write_text(json.dumps(dict(identity, completed_steps=1)))
+        with pytest.raises(ValueError, match='Final checkpoint receipt'):
+            verifier.main()
+        sidecar.write_text(json.dumps(identity))
+        verifier.main()
         Image.new('RGB', (32, 32), 'black').save(tmp_path / baseline)
         result = subprocess.run([sys.executable, '-O', *sys.argv], capture_output=True, text=True)
         assert result.returncode != 0 and 'Scale-zero baseline drifted' in result.stderr
         assert not (tmp_path / 'verification.json').exists()
+        # Swapping BOTH formats still fails their final checkpoint hashes.
+        for key in factors:
+            factors[key] += 1
+        save_file({'base_model.model.' + k: v for k, v in factors.items()}, checkpoint / 'adapter_model.safetensors')
+        save_file({'transformer.' + k: v for k, v in factors.items()}, checkpoint / 'fixture.safetensors')
+        with pytest.raises(ValueError, match='checksum differs'):
+            verifier.main()

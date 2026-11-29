@@ -263,6 +263,12 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
         receipt = json.loads((branch / 'verification.json').read_text())
         assert receipt['scale_zero_reference'] == live.OFF_BASELINE
         assert receipt['sample_files_verified'] == 9
+    with (final / 'checkpoint-0005/training_state.pt').open('ab') as stream:
+        stream.write(b'stale state')
+    args.resume, args.save_dir = str(final / 'checkpoint-0005'), str(tmp_path / 'invalid')
+    with pytest.raises(ValueError, match='checksum differs'):
+        train(args)
+    assert not (tmp_path / 'invalid').exists()
     assert not torch.cuda.is_initialized()
 
 

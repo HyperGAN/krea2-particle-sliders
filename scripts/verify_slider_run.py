@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 import tempfile
 
 import numpy as np
@@ -12,6 +13,8 @@ from PIL import Image
 from safetensors.torch import load_file
 import torch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from krea2.checkpoints import verified_checkpoint
 
 def require(condition, message):
     if not condition:
@@ -72,6 +75,10 @@ def main():
     require(all(math.isfinite(r[key]) for r in records for key in loss_keys), 'Non-finite training log')
     checkpoint = root / f"checkpoint-{run['steps']:04d}"
     weights = checkpoint / f"{run['name']}.safetensors"
+    if gan:
+        identity = verified_checkpoint(checkpoint)
+        require((identity['completed_steps'], identity['native_weights']) == (run['steps'], weights.name),
+                'Final checkpoint receipt differs from the training step or export')
     exported = load_file(weights)
     peft = load_file(checkpoint / 'adapter_model.safetensors')
     expected = {'transformer.' + key.removeprefix('base_model.model.'): value

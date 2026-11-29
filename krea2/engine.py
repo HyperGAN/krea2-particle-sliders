@@ -7,12 +7,12 @@ from copy import deepcopy
 import hashlib
 import json
 import math
-from pathlib import Path
 
 import torch
 
 from particle_sliders.engine import ConditionalParticleGAN, validate_engine_domain
 from particle_sliders.backends import PreparedResponse, ResponseRow
+from krea2.checkpoints import file_digest
 from krea2.image_bindings import (
     ImageResponseAdapter, image_condition_features, image_lora_parameters,
 )
@@ -21,14 +21,6 @@ from particle_sliders.field_critic import FieldCritic
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
-
-
-def file_digest(path):
-    result = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            result.update(block)
-    return result.hexdigest()
 
 
 def tensor_identity(value):
