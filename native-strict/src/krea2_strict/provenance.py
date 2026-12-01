@@ -8,7 +8,7 @@ import sys
 from . import BASE, CORE
 from .assets import digest
 
-VERSIONS = {"torch": "2.9.1", "torchvision": "0.24.1", "diffusers": "0.40.0.dev0",
+VERSIONS = {"torch": "2.13.0", "torchvision": "0.28.0", "diffusers": "0.40.0.dev0",
     "transformers": "5.15.0", "peft": "0.20.0", "accelerate": "1.15.0", "safetensors": "0.8.0",
     "Pillow": "13.0.0", "numpy": "2.5.4", "huggingface-hub": "1.33.0", "tokenizers": "0.22.2"}
 PACKAGES = {"Pillow": "PIL", "huggingface-hub": "huggingface_hub"}
@@ -74,8 +74,8 @@ def runtime_sources():
         result[name] = dict(version=dist.version, sources_sha256=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest())
     require_origin("diffusers", "https://github.com/huggingface/diffusers.git", "d5baa4fb548294f47dbca49890abd4b291204c60")
     import torch
-    if torch.__version__ != "2.9.1+cu128" or torch.version.cuda != "12.8":
-        raise ValueError("strict native execution requires actual Torch2.9.1+cu128")
+    if torch.__version__ != "2.13.0+cu126" or torch.version.cuda != "12.6":
+        raise ValueError("strict native execution requires actual Torch2.13.0+cu126")
     return result
 
 
