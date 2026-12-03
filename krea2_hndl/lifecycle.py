@@ -54,13 +54,21 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
         recipe_overrides=rates, sampling='balanced')
 
 
+def _profile_options(options):
+    defaults = {'preset': 'bispf_optimized', 'lr': 5e-5}
+    config = defaults | options
+    if config['preset'] not in ('bispf', 'bispf_optimized') or config['lr'] is None:
+        raise ValueError('Krea2 HNDL requires its original BISPF preset and positive learning rate')
+    return config
+
+
 def validate(options):
-    product.validate(options, runtime_validator=validate_runtime)
+    product.validate(_profile_options(options), runtime_validator=validate_runtime)
 
 
 def prepare(options, **staged):
     from .native_inference import specification
-    return product.prepare(options, game_builder=build_game,
+    return product.prepare(_profile_options(options), game_builder=build_game,
         specification_factory=specification, native_factory=native_factory, **staged)
 
 

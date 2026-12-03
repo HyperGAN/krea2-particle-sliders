@@ -23,15 +23,15 @@ def test_canonical_and_candidate_runtime_locks():
     lock = json.loads((ROOT / 'krea2/shared.lock.json').read_text())
     default = tomllib.loads((ROOT / 'pyproject.toml').read_text())
     candidate = tomllib.loads((ROOT / 'profiles/hypergan-hndl/pyproject.toml').read_text())
-    assert default['project']['version'] == '0.2.1'
+    assert default['project']['version'] == '0.2.2'
     assert lock['schema'] == 'krea2-shared-api-v3'
-    assert lock['version'] == '0.15.2' and lock['particlegan'] == '0.11.1'
-    assert lock['commit'] == 'b1f780decc516808cfd3019d5e5b674457161f86'
+    assert lock['version'] == '0.16.0' and lock['particlegan'] == '0.16.0'
+    assert lock['commit'] == '317e0c1c1a234db5d440ab3fad97f50b62e0a04b'
     assert lock['commit'] in default['project']['dependencies'][0]
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
     assert 'particle_sliders/adaptive_steering.py' in lock['sources']
-    assert 'ec1161f5d74481be3540cb0dfa63d0e8f8b54e90' in candidate['project']['dependencies'][0]
+    assert '317e0c1c1a234db5d440ab3fad97f50b62e0a04b' in candidate['project']['dependencies'][0]
     assert 'hndl==0.10.0' in candidate['project']['dependencies']
     assert any(dep.startswith('hypergan @ git+') for dep in candidate['project']['dependencies'])
 
@@ -41,8 +41,8 @@ def test_inspection_checks_installed_distribution(tmp_path):
         cwd=tmp_path, text=True, capture_output=True, check=True)
     report = json.loads(result.stdout)
     assert report['status'] == 'passed'
-    assert report['shared']['version'] == '0.15.2'
-    assert report['shared']['particlegan'] == '0.11.1'
+    assert report['shared']['version'] == '0.16.0'
+    assert report['shared']['particlegan'] == '0.16.0'
     assert report['cuda_initialized'] is False
     origin = Path(report['origins']['krea2']).resolve()
     if report['installation']['editable']:

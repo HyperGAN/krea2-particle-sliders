@@ -5,8 +5,12 @@ Krea2's live updates. They must not be used as proof of a GAN training path.
 """
 from importlib.metadata import version
 
+from particlegan.recipes import DEFAULT_RECIPE
 
-def formulation_record(preset="bispf_optimized"):
+TRAINING_PRESETS = (DEFAULT_RECIPE, "bispf", "bispf_optimized")
+
+
+def formulation_record(preset=DEFAULT_RECIPE):
     from krea2.shared import validate_shared_runtime
     runtime = validate_shared_runtime()
     return dict(shared_runtime=runtime, api='particle_sliders.engine.ConditionalParticleGAN',

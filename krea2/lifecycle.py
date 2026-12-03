@@ -5,6 +5,9 @@ from pathlib import Path
 from particle_sliders.lifecycle import (
     Backend, Binding, Capabilities,
 )
+from particlegan.recipes import DEFAULT_RECIPE
+
+from .formulation import TRAINING_PRESETS
 from .native_runtime import check_request, observation, own_native, render_callback
 
 
@@ -35,14 +38,12 @@ def _native_arguments(options):
     if args.allow_hub or args.resume or args.load_te_lora or args.dummy or args.print_card:
         raise ValueError('only local fresh native loading; use session resume/artifact arguments')
     from .learning_rates import recipe_overrides
-    rates = recipe_overrides(lr=options.get('lr', 5e-5), d_lr_mult=options.get('d_lr_mult'))
-    if 'lr' not in rates:
-        raise ValueError('Krea2 lr must be a finite positive number')
-    for key, default in (('lr', 5e-5), ('d_lr_mult', None)):
+    rates = recipe_overrides(lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
+    for key in ('lr', 'd_lr_mult'):
         flag = '--' + key.replace('_', '-')
         explicit = any(value == flag or value.startswith(flag + '=') for value in values)
-        requested = rates.get(key, default)
-        if explicit and getattr(args, key, default) != requested:
+        requested = rates.get(key)
+        if explicit and getattr(args, key) != requested:
             raise ValueError('native_args and common Krea2 learning-rate options differ: ' + key)
         setattr(args, key, requested)
     validate_args(args)
@@ -50,6 +51,8 @@ def _native_arguments(options):
 
 
 def validate(options, *, runtime_validator=None):
+    if options.get('ema_decay') is not None:
+        raise ValueError('Weight EMA is disabled; use ema_decay=None')
     allowed = {'cache_file', 'native_args', 'steps', 'seed', 'batch', 'preset', 'lr',
                'base_precision', 'ema_decay', 'dummy', 'device', 'render_prompts', 'd_lr_mult'}
     if set(options) - allowed:
@@ -70,12 +73,10 @@ def validate(options, *, runtime_validator=None):
             raise ValueError('Krea2 requires an existing local cache_file')
         _validate_device(options, _native_arguments(options))
     _validate_prompts(options.get('render_prompts'))
-    if options.get('preset', 'bispf_optimized') not in ('bispf', 'bispf_optimized'):
+    if options.get('preset', DEFAULT_RECIPE) not in TRAINING_PRESETS:
         raise ValueError('unsupported Krea2 PG preset')
     from .learning_rates import recipe_overrides
-    recipe_overrides(lr=options.get('lr', 5e-5), d_lr_mult=options.get('d_lr_mult'))
-    if options.get('lr', 5e-5) is None:
-        raise ValueError('Krea2 lr must be a finite positive number')
+    recipe_overrides(lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
     from .shared import validate_shared_runtime
     (runtime_validator or validate_shared_runtime)()
 
@@ -149,7 +150,7 @@ def prepare(options, *, native=None, cache=None, before_update=None,
             raise ValueError('Krea2 cache differs from staged frozen conditioning')
         game = (game_builder or build_game)(native, cache, cache_sha256=checksum, model_identity=_product_identity(identity),
             total_steps=options.get('steps', 4), seed=options.get('seed', 7),
-            batch_size=options.get('batch', 2), preset=options.get('preset', 'bispf_optimized'), lr=options.get('lr', 5e-5), d_lr_mult=options.get('d_lr_mult'))
+            batch_size=options.get('batch', 2), preset=options.get('preset', DEFAULT_RECIPE), lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
         from .native_inference import specification
         inference = (specification_factory or specification)(native, game.backend, dummy=bool(options.get('dummy')))
     except BaseException:

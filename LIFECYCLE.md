@@ -1,4 +1,4 @@
-> Current source uses ParticleGAN 0.11.1 and core 0.15.2. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
+> Current source uses ParticleGAN 0.16.0 and core 0.16.0. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
 
 The current [Warm Amber RAW32 rate record](docs/finished-output-learning-rates.md)
 records a native image comparison. It selects G=0.036 with
@@ -10,8 +10,8 @@ this documentation does not bundle them or make old packets compatible.
 
 # Krea2 common lifecycle
 
-The canonical and separate HNDL builds use the exact core 0.15.2 and
-ParticleGAN 0.11.1 source pins. Both verify installed source bytes before
+The canonical and separate HNDL builds use the exact core 0.16.0 and
+ParticleGAN 0.16.0 source pins. Both verify installed source bytes before
 training or loading. Earlier profile installers are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
 
 The registered image backend owns native loading/conditioning, geometry and

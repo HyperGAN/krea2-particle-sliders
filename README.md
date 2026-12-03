@@ -2,7 +2,7 @@
 
 **Opt-in fresh initialization:** [explicit scoped guide](docs/explicit-fresh-initialization.md). Four new installed-package software cases pass, including exact FULL resume and RAW skip-init. Native loading/rendering through this opt-in API remains unqualified; existing defaults and LR results are unchanged.
 
-> **Current source: core 0.15.2 / ParticleGAN 0.11.1.** See [the runtime and checkpoint guide](LIFECYCLE.md).
+> **Current source: core 0.16.0 / ParticleGAN 0.16.0.** See [the runtime and checkpoint guide](LIFECYCLE.md).
 
 Current [finished-output rate guidance](docs/finished-output-learning-rates.md):
 **Warm Amber G=0.036, RAW32**, best of five saved matched-budget rates on four
@@ -415,7 +415,7 @@ six paired captions, two cached trajectory seeds per pair, and preservation weig
 every fifth update. The base and text encoder stayed frozen. Source, configurations,
 validation and reproduction belong to [krea2-particle-sliders](https://github.com/HyperGAN/krea2-particle-sliders), following
 the release layout of [anima-particle-sliders](https://github.com/HyperGAN/anima-particle-sliders).
-The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. New live runs now call the installed `particle_sliders.engine.ConditionalParticleGAN` with released ParticleGAN **0.11.1**, genuine native spatial responses, actual PEFT trainables, calibrated training contrast, balanced edit/preservation sampling, and strict full-state resume. This is an adapter GAN with no routed particle bank. Existing weights retain their historical provenance; CPU qualification of the new path does not establish full model GPU or visual quality. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
+The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. New live runs now call the installed `particle_sliders.engine.ConditionalParticleGAN` with released ParticleGAN **0.16.0**, genuine native spatial responses, actual PEFT trainables, calibrated training contrast, balanced edit/preservation sampling, and strict full-state resume. This is an adapter GAN with no routed particle bank. Existing weights retain their historical provenance; CPU qualification of the new path does not establish full model GPU or visual quality. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
 
 The GitHub repository does not ship slider weights or logs. Download weights from this Hub release.
 [Reproduction](https://github.com/HyperGAN/krea2-particle-sliders/blob/main/REPRODUCE.md) · [Training formulation](https://github.com/HyperGAN/krea2-particle-sliders/blob/main/docs/final-boss.md) ·

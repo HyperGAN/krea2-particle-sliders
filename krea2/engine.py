@@ -11,6 +11,7 @@ import math
 import torch
 
 from particle_sliders.engine import ConditionalParticleGAN, validate_engine_domain
+from particlegan.recipes import DEFAULT_RECIPE
 from particle_sliders.backends import PreparedResponse, ResponseRow
 from krea2.checkpoints import file_digest
 from krea2.image_bindings import (
@@ -150,12 +151,10 @@ class Krea2Rows:
 
 
 def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed=7,
-               batch_size=2, preset='bispf_optimized', lr=5e-5, d_lr_mult=None):
+               batch_size=2, preset=DEFAULT_RECIPE, lr=None, d_lr_mult=None):
     """Bind staged native components; never load weights or start a device job."""
     from .learning_rates import recipe_overrides
     rates = recipe_overrides(lr=lr, d_lr_mult=d_lr_mult)
-    if 'lr' not in rates:
-        raise ValueError('Krea2 lr must be a finite positive number')
     from krea2.shared import validate_shared_runtime
     validate_shared_runtime()
     rows = Krea2Rows(native, cache, cache_sha256=cache_sha256)
