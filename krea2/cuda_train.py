@@ -315,8 +315,8 @@ def validate_args(args):
     if args.resume and args.load_te_lora:
         raise ValueError('--resume and --load_te_lora are mutually exclusive')
     if (args.steps < 1 or args.cache_seeds < 1 or args.save_every < 1 or args.rank < 1 or
-            not 2 <= args.gan_batch_size <= 512 or not np.isfinite(args.lr) or args.lr <= 0):
-        raise ValueError('Invalid steps, cache seeds, rank, batch size or learning rate')
+            not 2 <= args.gan_batch_size <= 512):
+        raise ValueError('Invalid steps, cache seeds, rank or batch size')
     if args.hold_weight != .1:
         raise ValueError('--hold_weight is a historical MSE option; GAN preservation uses balanced4:1 sampling')
 

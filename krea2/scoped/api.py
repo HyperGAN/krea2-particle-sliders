@@ -18,6 +18,7 @@ from particle_sliders.inference import (
     open_inference as core_open_inference,
 )
 from particle_sliders.engine import ConditionalParticleGAN
+from particlegan.recipes import DEFAULT_RECIPE
 from krea2.image_bindings import ImageResponseAdapter, image_lora_parameters
 from particle_sliders.field_critic import FieldCritic
 from krea2 import lifecycle as original
@@ -298,7 +299,7 @@ def open_training(options, *, mode, cohort_id, owner_factory, owner_admission,
     capabilities = original.capabilities(options)
     capabilities.check('train', strength=1., references=False,
                        precision=options.get('base_precision'), output_type='pil')
-    original.validate(options)  # Exact core0.13/PG0.11.1 Source lock unchanged.
+    original.validate(options)  # The canonical core and ParticleGAN source locks must pass.
     original.BACKEND._check_pg(options, capabilities)  # Original profile/domain gate too.
     config, sources = SessionConfig(NAME, cohort_id, **options), source_identity()
     packet = _read(resume) if mode == 'resume' else None
@@ -340,9 +341,9 @@ def open_training(options, *, mode, cohort_id, owner_factory, owner_admission,
         from krea2.learning_rates import recipe_overrides
         game = ConditionalParticleGAN(backend, rows, critic, particles=None,
             response_domain='continuous_field', response_scale=rows.response_scale,
-            preset=options.get('preset', 'bispf_optimized'), batch_size=options.get('batch', 2),
+            preset=options.get('preset', DEFAULT_RECIPE), batch_size=options.get('batch', 2),
             seed=options.get('seed', 7), total_steps=options.get('steps', 4), sampling='balanced',
-            recipe_overrides=recipe_overrides(lr=options.get('lr', 5e-5), d_lr_mult=options.get('d_lr_mult')))
+            recipe_overrides=recipe_overrides(lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult')))
         dummy = bool(options.get('dummy'))
         native_identity_value = _native_identity(native, dummy)
         specification = _inference_backend().specification(backend,

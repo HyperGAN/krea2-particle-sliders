@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"guidance {TURBO_GUIDANCE:g}, mu={TURBO_MU:g}. "
             "VAE and text encoder come from krea/Krea-2-Raw. "
             "The live game is particle_sliders.engine.ConditionalParticleGAN "
-            "using released ParticleGAN 0.11.1 (adapter GAN, no particle bank). "
+            "using released ParticleGAN 0.16.0 (adapter GAN, no particle bank). "
             "--dummy never downloads Hub weights."
         )
     )
@@ -124,7 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config_file", type=str, default="configs/krea2/config-smile.yaml")
     parser.add_argument("--save_dir", type=str, default="models/krea2-bbox-slider")
     parser.add_argument("--steps", type=int, default=800)
-    parser.add_argument("--lr", type=float, default=5e-5, help="PG base/G rate; D = lr * d_lr_mult")
+    parser.add_argument("--lr", type=float, help="Override the PG base/G rate; D = lr * d_lr_mult")
     parser.add_argument("--d-lr-mult", type=float, help="critic LR multiplier; PG preset default when omitted")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--device", type=int, default=0)
@@ -149,7 +149,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hold_weight", type=float, default=HOLD_WEIGHT,
                         help="historical MSE option; GAN uses balanced4:1 edit/preserve sampling")
     parser.add_argument("--gan_batch_size", type=int, default=2)
-    parser.add_argument("--gan_preset", choices=("bispf", "bispf_optimized"), default="bispf_optimized")
+    from particlegan.recipes import DEFAULT_RECIPE
+    from .formulation import TRAINING_PRESETS
+
+    parser.add_argument("--gan_preset", choices=TRAINING_PRESETS, default=DEFAULT_RECIPE)
     parser.add_argument("--lora_targets", type=str, default=LORA_TARGETS_DEFAULT, choices=LORA_CHOICES)
     parser.add_argument("--lm_target", type=str, default=LM_TARGET_DEFAULT, choices=LM_CHOICES)
     parser.add_argument("--recipe", choices=list(RECIPE_CHOICES), default=RECIPE_DEFAULT)
