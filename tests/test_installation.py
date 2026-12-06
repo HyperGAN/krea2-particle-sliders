@@ -23,7 +23,7 @@ def test_canonical_and_candidate_runtime_locks():
     lock = json.loads((ROOT / 'krea2/shared.lock.json').read_text())
     default = tomllib.loads((ROOT / 'pyproject.toml').read_text())
     candidate = tomllib.loads((ROOT / 'profiles/hypergan-hndl/pyproject.toml').read_text())
-    assert default['project']['version'] == '0.3.0'
+    assert default['project']['version'] == '0.3.1'
     assert lock['schema'] == 'krea2-shared-api-v3'
     assert lock['version'] == '0.16.0' and lock['particlegan'] == '0.16.2'
     assert lock['commit'] == '8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03'

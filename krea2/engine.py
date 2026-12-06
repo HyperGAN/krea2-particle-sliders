@@ -4,6 +4,7 @@ Frozen native trajectory targets remain on CPU. Only selected latent/context row
 move to the staged model. Fresh runs use the shared cycle28 bank and native target/neutral pairs.
 """
 from copy import deepcopy
+from dataclasses import replace
 import hashlib
 import json
 import math
@@ -28,6 +29,13 @@ def tensor_identity(value):
     tensor = value.detach().cpu().contiguous()
     return dict(shape=list(tensor.shape), dtype=str(tensor.dtype),
                 sha256=hashlib.sha256(tensor.reshape(-1).view(torch.uint8).numpy().tobytes()).hexdigest())
+
+
+def single_image_field(native_field):
+    """Expose the native Krea image lattice to the stock 2D ParticleGAN penalty."""
+    if native_field.ndim != 5 or native_field.shape[2] != 1:
+        raise ValueError('Krea paired velocity must be one native frame [B,C,1,H,W]')
+    return native_field.squeeze(2)
 
 
 class Krea2Rows:
@@ -55,14 +63,15 @@ class Krea2Rows:
                                 (native.pipe.vae_scale_factor * native.pipe.patch_size),
                                 native.args.resolution // (native.pipe.vae_scale_factor * native.pipe.patch_size),
                                 'cpu'))
-        self.response_shape = tuple(self._unpack(self.edit[0]['z']).shape)
+        self.paired = hasattr(native.model, '_krea_cycle28')
+        native_example = self._unpack(self.edit[0]['z'])
+        self.response_shape = tuple(single_image_field(native_example).shape if self.paired else native_example.shape)
         validate_engine_domain(self.response_shape, response_domain='continuous_field')
         self.edit_slots = math.lcm(len(self.edit), 4 * len(self.preserve))
         self.preserve_slots = self.edit_slots // 4
         # Project each immutable context pair once. Native 4B encoder outputs can
         # be large; retaining/reprojecting an encoding per trajectory state would
         # multiply both host memory and work by the number of sampled timesteps.
-        self.paired = hasattr(native.model, '_krea_cycle28')
         if not self.paired:
             pairs = list(dict.fromkeys((r['prompt'], r['positive'])
                                       for pool in (self.edit, self.preserve) for r in pool))
@@ -82,7 +91,7 @@ class Krea2Rows:
                 if (not torch.isfinite(record['t']).all() or record['t'].numel() != 1
                         or not 0 <= float(record['t']) <= 1000):
                     raise ValueError('invalid native cached timestep')
-                fields = [self._unpack(record[k]).float() for k in ('z', 'teacher', 'baseline')]
+                fields = [self._response_field(record[k]).float() for k in ('z', 'teacher', 'baseline')]
                 if any(tuple(t.shape) != self.response_shape or not torch.isfinite(t).all() for t in fields):
                     raise ValueError('invalid native cached response field')
                 if holding and (record['prompt'] != record['positive'] or not torch.equal(fields[1], fields[2])):
@@ -118,11 +127,15 @@ class Krea2Rows:
             optimized_mse=False, particles=None)
 
         if self.paired:
-            self._identity.update(conditioning_policy='frozen target and neutral in native [B,C,1,H,W] order',
-                                  particles=[256, 4])
+            self._identity.update(conditioning_policy='frozen target and neutral in [B,C,H,W] order',
+                                  native_response_shape=list(native_example.shape), particles=[256, 4])
 
     def _unpack(self, value):
         return self.native.pipe._unpack_latents(value, self.native.args.resolution, self.native.args.resolution)
+
+    def _response_field(self, packed):
+        native = self._unpack(packed)
+        return single_image_field(native) if self.paired else native
 
     def _row(self, source, latent, *, device):
         def context(text):
@@ -147,14 +160,14 @@ class Krea2Rows:
     def __getitem__(self, index):
         source, _ = self._address(index)
         row = self._row(source, self._unpack(source['z']).to(self.device).clone(), device=self.device)
-        return PreparedResponse(row, self._unpack(source['teacher']).float().detach().clone(),
-                                self._unpack(source['baseline']).float().detach().clone())
+        return PreparedResponse(row, self._response_field(source['teacher']).float().detach().clone(),
+                                self._response_field(source['baseline']).float().detach().clone())
 
     def conditions(self, indices):
         if self.paired:
             from particle_sliders.anima_v2 import pair_condition
             sources = [self._address(int(i))[0] for i in indices]
-            return pair_condition(*(torch.cat([self._unpack(row[key]) for row in sources])
+            return pair_condition(*(torch.cat([self._response_field(row[key]) for row in sources])
                                     for key in ('teacher', 'baseline')), channel_axis=1)
         return torch.stack([self.features[self._address(int(i))[1]] for i in indices])
 
@@ -163,9 +176,19 @@ class Krea2Rows:
 
 
 class KreaPairedAdapter(ImageResponseAdapter):
+    def generated(self, prepared):
+        if prepared.target.ndim == 5:
+            # Adapters prepared directly through the native response API use
+            # the original Krea tensor on both sides of the comparison.
+            return super().generated(prepared)
+        # The sampler and DiT consume the native 5D field. Keep the upstream
+        # generated-response validation in that layout and expose only its image.
+        native = replace(prepared, target=prepared.target.unsqueeze(2), neutral=prepared.neutral.unsqueeze(2))
+        return single_image_field(super().generated(native))
+
     def metadata(self):
         from particle_sliders.anima_v2 import geometry
-        return dict(super().metadata(), protocol='krea2-native-paired-v1', geometry=geometry(),
+        return dict(super().metadata(), protocol='krea2-native-paired-image-v2', geometry=geometry(),
                     particle_bank='shared cycle28', conditioning_features='frozen native [target,neutral]',
                     text_encoder='frozen precomputed Krea native conditioning')
 

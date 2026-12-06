@@ -6,10 +6,10 @@ from peft import LoraConfig, get_peft_model
 from .cuda_train import CudaUNI
 
 
-def staged_native(*, profile="legacy-peft"):
+def staged_native(*, profile="legacy-peft", resolution=32, in_channels=16):
     """Construct only the deterministic base/adapter, with no teacher capture."""
     torch.manual_seed(23)
-    model = Krea2Transformer2DModel(in_channels=16, num_layers=1, attention_head_dim=16,
+    model = Krea2Transformer2DModel(in_channels=in_channels, num_layers=1, attention_head_dim=16,
         num_attention_heads=2, num_key_value_heads=1, intermediate_size=64,
         timestep_embed_dim=32, text_hidden_dim=16, num_text_layers=2,
         text_num_attention_heads=2, text_num_key_value_heads=1, text_intermediate_size=32,
@@ -32,7 +32,7 @@ def staged_native(*, profile="legacy-peft"):
     pipe.scheduler = FlowMatchEulerDiscreteScheduler()
     native = CudaUNI.__new__(CudaUNI)
     native.pipe, native.model, native.device, native.dtype = pipe, model, torch.device('cpu'), torch.float32
-    native.args = SimpleNamespace(resolution=32, training_profile=profile)
+    native.args = SimpleNamespace(resolution=resolution, training_profile=profile)
     embeds = torch.randn(1, 3, 2, 16)
     mask = torch.tensor([[True, True, False]])
     native.embeddings = {'neutral': (embeds, mask), 'positive': (embeds + .2, mask),
@@ -43,13 +43,14 @@ def staged_native(*, profile="legacy-peft"):
     return native
 
 
-def staged_fixture(*, profile="legacy-peft"):
-    native = staged_native(profile=profile)
+def staged_fixture(*, profile="legacy-peft", resolution=32, in_channels=16):
+    native = staged_native(profile=profile, resolution=resolution, in_channels=in_channels)
+    grid = resolution // (native.pipe.patch_size * native.pipe.vae_scale_factor)
     cache = dict(edit=[], preserve=[], key={'fixture': 'real-tiny-Krea2-cpu'})
     for holding, pool in ((False, 'edit'), (True, 'preserve')):
         for i in range(2):
             neutral, positive = ('hold', 'hold') if holding else ('neutral', 'positive')
-            z = torch.randn(1, 4, 16)
+            z = torch.randn(1, grid * grid, in_channels)
             t = torch.tensor(700. - 300. * i)
             with torch.no_grad(), native.scale(0):
                 baseline = native.forward(neutral, z, t).cpu()
