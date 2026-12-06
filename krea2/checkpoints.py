@@ -14,14 +14,16 @@ def verified_checkpoint(path):
     path = Path(path)
     sidecar = path / 'adapter_identity.json'
     data = json.loads(sidecar.read_text())
-    if data.get('schema') != 'krea2-gan-adapter-v1' or not isinstance(data.get('model_identity'), dict):
+    if data.get('schema') not in ('krea2-gan-adapter-v1', 'krea2-gan-adapter-paired-v1') or not isinstance(data.get('model_identity'), dict):
         raise ValueError('invalid GAN adapter provenance')
     checksums = data.get('files')
     native = data.get('native_weights')
     if (not isinstance(native, str) or Path(native).name != native or
             not native.endswith('.safetensors') or native == 'adapter_model.safetensors'):
         raise ValueError('invalid native adapter artifact name')
-    required = {'adapter_model.safetensors', 'adapter_config.json', 'training_state.pt', 'gan_adapter.pt', native}
+    required = {'training_state.pt', 'gan_adapter.pt', native}
+    if data['schema'] == 'krea2-gan-adapter-v1':
+        required.update(('adapter_model.safetensors', 'adapter_config.json'))
     actual = {p.name for p in path.iterdir() if p.is_file() and p.name != sidecar.name}
     if not isinstance(checksums, dict) or not required <= set(checksums) or set(checksums) != actual:
         raise ValueError('adapter receipt must cover exactly every checkpoint artifact')

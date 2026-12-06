@@ -28,6 +28,13 @@ def load_model(transformer, path):
     path = Path(path)
     if path.name == "adapter_model.safetensors" and (path.parent / "adapter_config.json").is_file():
         path = path.parent
+    from .paired import Attachment, load_raw, resolve_raw
+    raw = resolve_raw(path)
+    if raw is not None:
+        route = load_raw(transformer, raw).requires_grad_(False).eval()
+        attached = Attachment(transformer, route)
+        attached.mixer.strengths['slider'] = 1.
+        return transformer
     if not path.is_file():
         return PeftModel.from_pretrained(transformer, str(path), is_trainable=False)
     pairs = {}
@@ -114,6 +121,9 @@ def set_strength(model, strength):
     value = float(strength)
     if not math.isfinite(value):
         raise ValueError("Krea2 LoRA strength must be finite")
+    if attachment := getattr(model, '_krea_cycle28', None):
+        attachment.mixer.strengths['slider'] = value
+        return
     for layer in model.modules():
         if isinstance(layer, BaseTunerLayer) and "default" in layer.r:
             layer.set_scale("default", value)

@@ -11,7 +11,8 @@ PROTOCOL = 'krea2-native-adapter-v2'
 
 def capabilities(config):
     dummy = config.get('dummy', False)
-    return Capabilities('adapter_gan', render=not dummy, strength_min=None, strength_max=None,
+    arm = 'routed_particle_gan' if config.get('training_profile') == 'anima-2b-v2' else 'adapter_gan'
+    return Capabilities(arm, render=not dummy, strength_min=None, strength_max=None,
         base_precisions=('float32',) if dummy else ('bfloat16',), render_outputs=('pil',),
         operations=('response', 'render') if not dummy else ('response',),
         unavailable_reasons=(('render', 'tiny Krea2 fixture has no native sampler/decoder'),))
@@ -21,7 +22,12 @@ def validate(options, spec, *, runtime_validator=None):
     from .lifecycle import _native_arguments, _validate_device, _validate_prompts
     from .shared import validate_shared_runtime
     config = spec.configuration
-    if (set(config) != {'dummy', 'card'} or type(config['dummy']) is not bool
+    valid_keys = {'dummy', 'card'}
+    if 'training_profile' in config:
+        if config['training_profile'] != 'anima-2b-v2':
+            raise ValueError('unknown Krea inference profile')
+        valid_keys.add('training_profile')
+    if (set(config) != valid_keys or type(config['dummy']) is not bool
             or not isinstance(config['card'], dict)
             or set(config['card']) != (set() if config['dummy'] else set(CARD_FIELDS))):
         raise ValueError('invalid Krea2 native inference configuration')
@@ -32,7 +38,7 @@ def validate(options, spec, *, runtime_validator=None):
             raise ValueError('tiny native fixture has fixed encodings and no native CLI arguments')
         _validate_device(options, None)
     else:
-        args = _native_arguments(options)
+        args = _native_arguments(dict(options, training_profile=spec.configuration.get('training_profile', 'legacy-peft')))
         _validate_device(options, args)
         _validate_prompts(options.get('prompts'), required=True)
         if {key: getattr(args, key) for key in CARD_FIELDS} != spec.configuration['card']:
@@ -96,20 +102,19 @@ def _response_callback(native, adapter):
 
 def prepare(options, spec, *, native_factory=None, protocol=PROTOCOL, identity_factory=None):
     from .lifecycle import _native_arguments
-    from krea2.image_bindings import ImageResponseAdapter, image_lora_parameters
+    from .engine import response_adapter
     dummy = spec.configuration['dummy']
     if dummy:
         from .synthetic import staged_native
-        native = staged_native()
+        native = staged_native(profile=spec.configuration.get('training_profile', 'legacy-peft'))
     else:
         from .cuda_train import CudaUNI
-        args = _native_arguments(options)
+        args = _native_arguments(dict(options, training_profile=spec.configuration.get('training_profile', 'legacy-peft')))
         native = (native_factory or CudaUNI)(args, options['prompts'], Path(args.save_dir), write_prompt_counts=False)
     close = own_native(native)
     try:
         identity = (identity_factory or model_identity)(native, dummy=dummy)
-        adapter = ImageResponseAdapter('krea2', native.model, image_lora_parameters(native.model),
-            pipeline=native.pipe, scheduler=native.pipe.scheduler, model_identity=identity)
+        adapter = response_adapter(native, identity)
         return InferenceBinding(adapter.network,
             native_identity(adapter, model_identity=identity, protocol=protocol), close,
             None if dummy else render_callback(native), _response_callback(native, adapter),

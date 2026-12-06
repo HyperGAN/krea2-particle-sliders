@@ -25,7 +25,7 @@ from krea2 import lifecycle as original
 from krea2 import native_inference as original_inference
 from krea2.native_runtime import configuration, observation, render_callback
 from krea2.engine import Krea2Rows, file_digest
-from krea2.shared import validate_shared_runtime
+from krea2.shared import validate_scoped_runtime
 
 from . import PROFILE, policy
 from .ownership import Components, NativeOwner
@@ -168,7 +168,7 @@ def _check_native(native, options, cache):
     if native.pipe.transformer is not native.model:
         raise ValueError('original native pipe.transformer ownership differs')
     if not options.get('dummy'):
-        args = original._native_arguments(options)
+        args = original._native_arguments(dict(options, training_profile='legacy-peft'))
         identity = original._cache_identity(cache, args)
         if (identity.get('frozen_model_sha256') != native.frozen_identity()
                 or identity['conditioning_identity'] != native.conditioning_identity):
@@ -189,7 +189,7 @@ def local_components(request):
         raise ValueError('this factory requires the versioned explicit construction request')
     if options.get('dummy'):
         raise ValueError('local_components is native only; tiny tests declare their own software factory')
-    args = original._native_arguments(options)
+    args = original._native_arguments(dict(options, training_profile='legacy-peft'))
     if mode == 'raw-inference':
         cache, checksum = None, None
         texts = options['prompts']
@@ -200,7 +200,7 @@ def local_components(request):
         texts = sorted({r[key] for pool in ('edit', 'preserve') for r in cache[pool]
                         for key in ('prompt', 'positive')} | set(options.get('render_prompts', [])))
     from krea2.cuda_train import CudaUNI
-    native = CudaUNI(args, texts, Path(args.save_dir), write_prompt_counts=False)
+    native = CudaUNI(args, texts, Path(args.save_dir), write_prompt_counts=False, runtime_profile='legacy-scoped')
     model = native.model
     released = False
     pending_base = []
@@ -296,10 +296,10 @@ def open_training(options, *, mode, cohort_id, owner_factory, owner_admission,
         raise ValueError('original PG budget exceeded')
     if before_update is not None and not callable(before_update):
         raise TypeError('before_update must be callable')
-    capabilities = original.capabilities(options)
+    capabilities = original.capabilities(dict(options, training_profile='legacy-peft'))
     capabilities.check('train', strength=1., references=False,
                        precision=options.get('base_precision'), output_type='pil')
-    original.validate(options)  # The canonical core and ParticleGAN source locks must pass.
+    original.validate(dict(options, training_profile='legacy-peft'), runtime_validator=validate_scoped_runtime)
     original.BACKEND._check_pg(options, capabilities)  # Original profile/domain gate too.
     config, sources = SessionConfig(NAME, cohort_id, **options), source_identity()
     packet = _read(resume) if mode == 'resume' else None
@@ -382,7 +382,8 @@ def _validate_inference(options, spec):
         raise ValueError('explicit new-profile RAW configuration differs')
     _receipt(config['initialization'], config['cohort_id'], config['options'], config['sources'])
     from types import SimpleNamespace
-    original_inference.validate(options, SimpleNamespace(configuration=config['original']))
+    original_inference.validate(options, SimpleNamespace(configuration=config['original']),
+                                runtime_validator=validate_scoped_runtime)
 
 
 def _inference_preflight(options, request, spec):

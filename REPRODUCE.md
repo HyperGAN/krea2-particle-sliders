@@ -20,7 +20,7 @@ python scripts/infer_krea2.py --help
 ```
 
 The exact installed API is `particle_sliders.engine.ConditionalParticleGAN`, from
-`subdirectory=packages/particle-sliders-core`, using ParticleGAN 0.11.1.
+`subdirectory=packages/particle-sliders-core`, using ParticleGAN 0.16.2 and the shared `AnimaV2Game` recipe identity.
 The diagnostic downloads no weights and trains no Krea2 slider. Tests execute
 both public presets through actual tiny Krea2 models on CPU.
 
@@ -66,7 +66,7 @@ shorter than the checkpoint interval. Earlier runs still use their recorded
 first-checkpoint preview. Resume source identity is exact. Use the source
 commit in the original run manifest when continuing an earlier cohort.
 
-Live inference now reaches the actual native PEFT loader. Use an empty output
+Live inference loads the new cycle28 RAW file or an existing PEFT adapter. Use an empty output
 directory. New GAN checkpoints validate their model identity and artifact hashes;
 historical PEFT folders are explicitly recorded as unverified training provenance:
 

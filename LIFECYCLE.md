@@ -1,4 +1,4 @@
-> Current source uses ParticleGAN 0.16.0 and core 0.16.0. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
+> Fresh Krea training uses ParticleGAN 0.16.2 and the core source pinned in pyproject.toml. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
 
 The current [Warm Amber RAW32 rate record](docs/finished-output-learning-rates.md)
 records a native image comparison. It selects G=0.036 with
@@ -10,17 +10,7 @@ this documentation does not bundle them or make old packets compatible.
 
 # Krea2 common lifecycle
 
-The canonical and separate HNDL builds use the exact core 0.16.0 and
-ParticleGAN 0.16.0 source pins. Both verify installed source bytes before
-training or loading. Earlier profile installers are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
-
-The registered image backend owns native loading/conditioning, geometry and
-sampler differences. Core owns session updates, resume, export and cleanup;
-The shared ConditionalParticleGAN owns the GAN math. Krea remains an adapter GAN with
-`particles=None`, actual FP32 PEFT leaves, native `[1,C,1,H,W]` fields, full
-conditioning projections and balanced edit4:preserve1 cache rows. Native turbo
-policy stays eight steps, CFG=0, mu=1.15. All finite signed strengths remain
-supported as executable extrapolation, without a negative teacher.
+The `krea2` session default is `anima-2b-v2`. Supply `training_profile="legacy-peft"` for the previous adapter. Fresh sessions train the shared cycle28 bank and native Q/K/V/O branches on matched target/neutral velocity fields using the paired critic. The native turbo sampler uses eight steps, CFG 0 and mu 1.15. The separate HNDL build uses its recorded PEFT profile and source pin.
 
 New ParticleGAN sessions explicitly set `ema_decay=None` and use RAW weights
 for training, evaluation, export and inference. Do not maintain or compare EMA

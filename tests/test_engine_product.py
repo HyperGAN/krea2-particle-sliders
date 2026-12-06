@@ -89,7 +89,7 @@ def test_native_shared_gan_updates_and_exact_resume(preset, tmp_path):
     from importlib.metadata import version
     assert full.backend.metadata()['diffusers_version'] == version('diffusers')
     assert full._signature['generator_arm'] == 'adapter_gan'
-    assert full._signature['pg_version'] == '0.16.0'
+    assert full._signature['pg_version'] == '0.16.2'
     assert full._signature['objective'] == 'g_adv+public_prior;d_adv+public_penalty'
     for _ in range(5):
         stats = full.step()
@@ -220,7 +220,7 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
     prompts.write_text('rows:\n  - target: neutral\n    neutral: neutral\n    positive: positive\n    action: enhance\n')
     original, continued = tmp_path / 'original', tmp_path / 'continued'
     command = ['--live', '--prompts_file', str(prompts), '--save_dir', str(original),
-               '--steps', '5', '--rank', '2', '--resolution', '32', '--sample_resolution', '32',
+               '--training-profile', 'legacy-peft', '--steps', '5', '--rank', '2', '--resolution', '32', '--sample_resolution', '32',
                '--final_resolution', '0', '--save_every', '2', '--cache_seeds', '1']
     with pytest.raises(RuntimeError, match='simulated interruption'):
         train(parse_args(command))

@@ -6,8 +6,16 @@ from pathlib import Path
 
 
 def validate_shared_runtime():
+    return _validate(Path(__file__).with_name('shared.lock.json'))
+
+
+def validate_scoped_runtime():
+    return _validate(Path(__file__).with_name('scoped') / 'shared.lock.json')
+
+
+def _validate(lock_path):
     import particle_sliders
-    lock = json.loads(Path(__file__).with_name('shared.lock.json').read_text())
+    lock = json.loads(lock_path.read_text())
     if lock['schema'] != 'krea2-shared-api-v3':
         raise RuntimeError('Krea2 requires its complete shared source/data closure lock')
     if (version('particle-sliders-core') != lock['version'] or
@@ -21,7 +29,7 @@ def validate_shared_runtime():
               for p in sorted((root / package).rglob('*'))
               if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc', '.pyo')}
     if actual != lock['sources']:
-        raise RuntimeError('imported shared API source differs from krea2/shared.lock.json')
+        raise RuntimeError(f'imported shared API source differs from {lock_path}')
     # Official PG admission owns source/profile checks, beyond version strings.
     from particle_sliders.engine import validate_engine_domain
     pg = validate_engine_domain((1, 1, 1, 1, 1), response_domain='continuous_field')
