@@ -26,6 +26,9 @@ def test_paired_game_and_raw(tmp_path):
     r = g.rows[0]
     assert torch.equal(g.rows.conditions([0]), pair_condition(r.target, r.neutral))
     assert torch.equal(g.backend.generated(r), r.neutral)
+    native_row = g.backend.prepare(r.row)
+    assert native_row.target.shape == r.target.unsqueeze(2).shape
+    assert torch.equal(g.backend.generated(native_row), r.neutral.unsqueeze(2))
     stat = g.step()
     assert stat['prior_regularization'] > 0
     loc = n.checkpoint(1, g)

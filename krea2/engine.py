@@ -177,6 +177,10 @@ class Krea2Rows:
 
 class KreaPairedAdapter(ImageResponseAdapter):
     def generated(self, prepared):
+        if prepared.target.ndim == 5:
+            # Adapters prepared directly through the native response API use
+            # the original Krea tensor on both sides of the comparison.
+            return super().generated(prepared)
         # The sampler and DiT consume the native 5D field. Keep the upstream
         # generated-response validation in that layout and expose only its image.
         native = replace(prepared, target=prepared.target.unsqueeze(2), neutral=prepared.neutral.unsqueeze(2))
