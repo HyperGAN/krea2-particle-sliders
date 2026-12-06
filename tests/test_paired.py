@@ -53,3 +53,22 @@ def test_paired_game_and_raw(tmp_path):
         load_raw(model, raw)
     assert not hasattr(model, '_krea_cycle28')
     assert parse_args(['--live', '--training-profile', LEGACY]).training_profile == LEGACY
+
+
+def test_256px_paired_penalty_uses_true_single_image_lattice():
+    from krea2.engine import single_image_field
+    native, cache = staged_fixture(profile=PROFILE, resolution=256, in_channels=64)
+    game = build_game(native, cache, cache_sha256='256px-16ch-fixture',
+                      model_identity={'qualification': 'native CPU fixture'}, total_steps=2)
+    assert game.response_shape == (1, 16, 32, 32)
+    row = game.rows[0]
+    assert row.row.latent.shape == (1, 16, 1, 32, 32)
+    assert torch.equal(game.backend.generated(row), row.neutral)
+    assert torch.equal(game.rows.conditions([0]), pair_condition(row.target, row.neutral))
+    assert torch.equal(row.target.unsqueeze(2), game.rows._unpack(cache['edit'][0]['teacher']))
+    with pytest.raises(ValueError, match='one native frame'):
+        single_image_field(torch.empty(1, 16, 2, 32, 32))
+    first, second = game.step(), game.step()
+    assert all(torch.isfinite(torch.tensor([s[k] for k in ('g_loss', 'd_loss', 'd_pen')])).all()
+               for s in (first, second))
+    assert not torch.equal(game.backend.generated(row), row.neutral)

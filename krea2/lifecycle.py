@@ -1,5 +1,6 @@
 """Krea2 adapter-GAN factory; preserve native PEFT, caches and sampler policy."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 from particle_sliders.lifecycle import (
@@ -169,7 +170,15 @@ def prepare(options, *, native=None, cache=None, before_update=None,
         close()
         raise
 
+    def native_training_response(*, index, split, strength, seed):
+        if split != 'train' or not 0 <= index < len(game.rows):
+            raise ValueError('Krea native training response needs an existing training row')
+        prepared = game.rows[index]
+        scaled = replace(prepared, row=replace(prepared.row, scale=strength))
+        return game.backend.generated(scaled).detach().unsqueeze(2).clone()
+
     return Binding(game, close, None if options.get('dummy') else render_callback(native),
+                   response=native_training_response if hasattr(native.model, '_krea_cycle28') else None,
                    inference=inference, before_update=before_update,
                    observation=lambda: observation(native))
 
