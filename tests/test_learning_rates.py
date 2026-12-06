@@ -11,7 +11,7 @@ def test_invalid_rates(key, value):
 
 def test_optional_rates_keep_preset_defaults():
     assert recipe_overrides() == {}
-    assert recipe_overrides(lr=2e-5, d_lr_mult=3, training_profile='legacy-peft') == {'lr': 2e-5, 'd_lr_mult': 3.0}
+    assert recipe_overrides(lr=2e-5, d_lr_mult=3) == {'lr': 2e-5, 'd_lr_mult': 3.0}
 
 
 def test_adapter_only_rejects_prior_rate():
