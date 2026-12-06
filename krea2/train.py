@@ -89,11 +89,12 @@ def build_parser() -> argparse.ArgumentParser:
             f"guidance {TURBO_GUIDANCE:g}, mu={TURBO_MU:g}. "
             "VAE and text encoder come from krea/Krea-2-Raw. "
             "The live game is particle_sliders.engine.ConditionalParticleGAN "
-            "using released ParticleGAN 0.16.0 (adapter GAN, no particle bank). "
+            "using ParticleGAN 0.16.2 with the cycle28 particle bank and paired critic. "
             "--dummy never downloads Hub weights."
         )
     )
     parser.add_argument("--name", type=str, default="smile-krea2-bbox")
+    parser.add_argument("--training-profile", choices=("anima-2b-v2", "legacy-peft"), default=None)
     parser.add_argument("--rank", type=int, default=RANK)
     parser.add_argument("--resolution", type=int, default=RESOLUTION)
     parser.add_argument(
@@ -179,7 +180,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    return build_parser().parse_args(argv)
+    return resolve_training_profile(build_parser().parse_args(argv))
+
+
+def resolve_training_profile(args):
+    if args.training_profile is None:
+        if args.resume and (Path(args.resume).parent / "run.json").is_file():
+            contract = json.loads((Path(args.resume).parent / "run.json").read_text())["training_contract"]
+            args.training_profile = contract.get("training_profile", "legacy-peft")
+        elif args.load_te_lora and args.live:
+            from .paired import artifact_profile
+            args.training_profile = artifact_profile(args.load_te_lora)
+        else:
+            args.training_profile = "anima-2b-v2"
+    return args
 
 
 def _prompts_path(path: Path) -> Path:
@@ -196,6 +210,9 @@ def train(args: argparse.Namespace) -> dict | Path:
     assert_krea2_only(args.model_id, getattr(args, "transformer", None))
     assert_krea2_skeleton(str(args.skeleton_model))
     formulation = formulation_record(args.gan_preset)
+    if args.training_profile == "anima-2b-v2" and (args.live or args.print_card):
+        from particle_sliders.anima_v2 import geometry
+        formulation.update(generator_arm="cycle28", particles=[256, 4], geometry=geometry())
     if args.print_card:
         card = live_train_card(
             name=args.name,

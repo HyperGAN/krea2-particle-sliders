@@ -34,6 +34,11 @@ def _native_arguments(options):
     values = options.get('native_args')
     if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
         raise ValueError('native_args must be a list of native CLI strings')
+    values = list(values)
+    if 'training_profile' in options:
+        if any(v == '--training-profile' or v.startswith('--training-profile=') for v in values):
+            raise ValueError('specify training_profile once')
+        values += ['--training-profile', options['training_profile']]
     args = parse_args(values)
     if args.allow_hub or args.resume or args.load_te_lora or args.dummy or args.print_card:
         raise ValueError('only local fresh native loading; use session resume/artifact arguments')
@@ -51,10 +56,12 @@ def _native_arguments(options):
 
 
 def validate(options, *, runtime_validator=None):
+    if options.get('training_profile', 'anima-2b-v2') not in ('anima-2b-v2', 'legacy-peft'):
+        raise ValueError('unknown Krea training profile')
     if options.get('ema_decay') is not None:
         raise ValueError('Weight EMA is disabled; use ema_decay=None')
     allowed = {'cache_file', 'native_args', 'steps', 'seed', 'batch', 'preset', 'lr',
-               'base_precision', 'ema_decay', 'dummy', 'device', 'render_prompts', 'd_lr_mult'}
+               'base_precision', 'ema_decay', 'dummy', 'device', 'render_prompts', 'd_lr_mult', 'training_profile'}
     if set(options) - allowed:
         raise ValueError('unknown Krea2 session option')
     if type(options.get('dummy', False)) is not bool:
@@ -73,6 +80,8 @@ def validate(options, *, runtime_validator=None):
             raise ValueError('Krea2 requires an existing local cache_file')
         _validate_device(options, _native_arguments(options))
     _validate_prompts(options.get('render_prompts'))
+    if options.get('training_profile', 'anima-2b-v2') == 'anima-2b-v2' and options.get('dummy') and options.get('preset', DEFAULT_RECIPE) != DEFAULT_RECIPE:
+        raise ValueError('anima-2b-v2 requires unified_v17')
     if options.get('preset', DEFAULT_RECIPE) not in TRAINING_PRESETS:
         raise ValueError('unsupported Krea2 PG preset')
     from .learning_rates import recipe_overrides
@@ -93,6 +102,9 @@ def _cache_identity(cache, args):
                     resolution=args.resolution, sample_steps=args.sample_steps,
                     guidance=args.sample_guidance, mu=args.mu, particles=None,
                     objective='g_adv;d_adv+public_penalty')
+    if getattr(args, 'training_profile', None) == 'anima-2b-v2':
+        from particle_sliders.anima_v2 import geometry
+        expected.update(training_profile='anima-2b-v2', particles=[256, 4], geometry=geometry())
     for key, value in expected.items():
         if key not in cache['key'] or cache['key'][key] != value:
             raise ValueError('Krea2 cache differs from native configuration: ' + key)
@@ -124,7 +136,7 @@ def prepare(options, *, native=None, cache=None, before_update=None,
     from .engine import build_game, file_digest
     if options.get('dummy'):
         from .synthetic import staged_fixture
-        native, cache = staged_fixture()
+        native, cache = staged_fixture(profile=options.get('training_profile', 'anima-2b-v2'))
         checksum = 'deterministic-tiny-Krea2-CPU-fixture-v1'
         identity = {'qualification': 'tiny-native-CPU-only'}
     else:
@@ -163,7 +175,10 @@ def prepare(options, *, native=None, cache=None, before_update=None,
 
 
 def capabilities(options):
-    return Capabilities('adapter_gan', render=not options.get('dummy', False),
+    profile = (_native_arguments(options).training_profile if options.get('native_args')
+               else options.get('training_profile', 'anima-2b-v2'))
+    arm = 'routed_particle_gan' if profile == 'anima-2b-v2' else 'adapter_gan'
+    return Capabilities(arm, render=not options.get('dummy', False),
                         strength_min=None, strength_max=None, render_outputs=('pil',),
                         base_precisions=('float32',) if options.get('dummy') else ('bfloat16',),
                         unavailable_reasons=(('render', 'tiny Krea2 fixture has no native sampler/decoder'),))

@@ -18,7 +18,7 @@ import torch
 from torch import nn
 from particlegan import init as pg_init
 
-INIT_SHA256 = "251dd041951c579a82bcaa5f8c83ba1e465e89abb99a153f753c314dddfc"
+INIT_SHA256 = "251dd041951c579a82bcaa5f8c83ba1e465e89abb99a939a153f753c314dddfc"
 SCHEMA = "Krea2-active-PEFT-engine-downQR-FieldCriticKEEP-fresh-initialization-v1"
 MARKER = "_fresh_engine_initialization_receipt_sha256"
 POLICIES = {"krea2": "krea2-active-PEFT-fresh-downQR-sqrt5-FieldCriticKEEP-no-bank-v1"}

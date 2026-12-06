@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from krea2.train import build_parser, train
+from krea2.train import build_parser, resolve_training_profile, train
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> None:
             "Choose --live for CUDA inference or --dummy for the CPU stand-in. "
             "Live inference uses cached weights unless --allow_hub is passed."
         )
-    train(args)
+    train(resolve_training_profile(args))
 
 
 if __name__ == "__main__":

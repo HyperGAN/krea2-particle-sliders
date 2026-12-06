@@ -52,6 +52,9 @@ class CudaUNI:
         from krea2.shared import validate_shared_runtime
         if runtime_profile == 'supported':
             validate_shared_runtime()
+        elif runtime_profile == 'legacy-scoped':
+            from krea2.shared import validate_scoped_runtime
+            validate_scoped_runtime()
         elif runtime_profile == 'hypergan-hndl-v1':
             from krea2_hndl.runtime import validate_runtime
             validate_runtime()
@@ -110,6 +113,12 @@ class CudaUNI:
                 args.load_te_lora = str(selected.parent)
             from krea2.merged_lora import load_model
             self.model = load_model(self.pipe.transformer, args.load_te_lora)
+        elif runtime_profile == 'supported' and getattr(args, 'training_profile', None) == 'anima-2b-v2':
+            from .paired import Attachment, KreaBranches
+            self.model = self.pipe.transformer
+            with torch.random.fork_rng(devices=[]):
+                torch.random.default_generator.manual_seed(args.seed)
+                Attachment(self.model, KreaBranches(self.model))
         else:
             self.model = get_peft_model(self.pipe.transformer, LoraConfig(
                 r=args.rank, lora_alpha=args.rank,
@@ -117,12 +126,15 @@ class CudaUNI:
         self.pipe.transformer = self.model
         from krea2.attention import install_large_image_attention
         install_large_image_attention(self.model)
-        self.model.get_base_model().enable_gradient_checkpointing()
+        base = self.model.get_base_model() if hasattr(self.model, 'get_base_model') else self.model
+        base.enable_gradient_checkpointing()
         for parameter in self.model.parameters():
             if parameter.requires_grad:
                 parameter.data = parameter.data.float()
         self.params = [p for p in self.model.parameters() if p.requires_grad]
-        print(f'Trainable LoRA parameters: {sum(p.numel() for p in self.params):,}', flush=True)
+        if attachment := getattr(self.model, '_krea_cycle28', None):
+            self.params = list(attachment.route.parameters())
+        print(f'Trainable adapter parameters: {sum(p.numel() for p in self.params):,}', flush=True)
         self.position_ids = {}
         # Every native consumer (including release/probe helpers) gets the same
         # new-checkpoint identity gate; historical PEFT folders remain labeled unknown.
@@ -168,6 +180,10 @@ class CudaUNI:
 
     @contextlib.contextmanager
     def scale(self, value):
+        if attachment := getattr(self.model, '_krea_cycle28', None):
+            with attachment.scaled(value):
+                yield
+            return
         # Shared context keeps alpha/rank and heterogeneous layer scales intact.
         from particle_sliders.backends import lora_scale_context
         if not hasattr(self, '_scale_context'):
@@ -254,17 +270,25 @@ class CudaUNI:
             raise ValueError('checkpoint step differs from shared game')
         dest = self.out / f'checkpoint-{step:04d}'
         dest.mkdir(exist_ok=False)
-        self.model.save_pretrained(dest)
-        state = get_peft_model_state_dict(self.model)
-        state = {k.removeprefix('base_model.model.'): v for k, v in state.items()}
-        self.pipe.save_lora_weights(dest, transformer_lora_layers=state,
-                                    weight_name=f'{self.args.name}.safetensors',
-                                    transformer_lora_adapter_metadata=json.loads((dest / 'adapter_config.json').read_text()))
+        if attachment := getattr(self.model, '_krea_cycle28', None):
+            from .paired import CHECKPOINT_SCHEMA, save_raw, transformer_digest
+            if not hasattr(self, '_transformer_digest'):
+                self._transformer_digest = transformer_digest(self.model)
+            save_raw(attachment, dest / f'{self.args.name}.safetensors', self._transformer_digest)
+            schema = CHECKPOINT_SCHEMA
+        else:
+            schema = 'krea2-gan-adapter-v1'
+            self.model.save_pretrained(dest)
+            state = get_peft_model_state_dict(self.model)
+            state = {k.removeprefix('base_model.model.'): v for k, v in state.items()}
+            self.pipe.save_lora_weights(dest, transformer_lora_layers=state,
+                                        weight_name=f'{self.args.name}.safetensors',
+                                        transformer_lora_adapter_metadata=json.loads((dest / 'adapter_config.json').read_text()))
         atomic_save(dest / 'training_state.pt', game_state)
         atomic_save(dest / 'gan_adapter.pt', exported)
         from krea2.engine import file_digest
         write_json(dest / 'adapter_identity.json', dict(
-            schema='krea2-gan-adapter-v1', completed_steps=step,
+            schema=schema, completed_steps=step,
             native_weights=f'{self.args.name}.safetensors',
             model_identity=game_state.get('config', {}).get('backend', {}).get('model_identity'),
             files={p.name: file_digest(p) for p in dest.iterdir() if p.is_file()}))
@@ -312,6 +336,8 @@ def validate_args(args):
     validate_native_card(args)
     from .learning_rates import recipe_overrides
     recipe_overrides(lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
+    if getattr(args, 'training_profile', None) == 'anima-2b-v2' and (args.rank != 16 or args.gan_preset != 'unified_v17'):
+        raise ValueError('anima-2b-v2 requires rank 16 and preset unified_v17')
     if args.resume and args.load_te_lora:
         raise ValueError('--resume and --load_te_lora are mutually exclusive')
     if (args.steps < 1 or args.cache_seeds < 1 or args.save_every < 1 or args.rank < 1 or
@@ -339,7 +365,6 @@ def validate_adapter_identity(path, current_contract):
 
 def run_contract(args, prompts):
     from krea2.engine import file_digest
-    from particle_sliders.engine import PG_VERSION
     from krea2.card import resolve_source
     plan = resolve_source(args.model_id, subfolder=args.transformer_subfolder,
                           transformer=args.transformer, skeleton=args.skeleton_model)
@@ -351,7 +376,7 @@ def run_contract(args, prompts):
         return {str(p.relative_to(path) if path.is_dir() else p.name): file_digest(p) for p in files}
     local = local_files(plan['transformer_path']) if plan['source'] != 'hub_subfolder' else None
     skeleton_local = local_files(args.skeleton_model) if Path(args.skeleton_model).exists() else None
-    return dict(schema='krea2-conditional-gan-v1', model_id=args.model_id,
+    contract = dict(schema='krea2-conditional-gan-v1', model_id=args.model_id,
         transformer_subfolder=args.transformer_subfolder, revision=args.revision,
         skeleton=args.skeleton_model, skeleton_revision=args.skeleton_revision, local_transformer=local,
         local_skeleton=skeleton_local,
@@ -361,8 +386,12 @@ def run_contract(args, prompts):
         prompts=[vars(p) for p in prompts], preservation=list(PRESERVE), dtype='bfloat16; adapter=float32',
         versions={n: importlib.metadata.version(n) for n in
                   ('torch', 'diffusers', 'transformers', 'peft', 'safetensors', 'particle-sliders-core')},
-        particlegan=PG_VERSION, source_sha256={p.name: file_digest(p) for p in
+        particlegan=importlib.metadata.version('particlegan'), source_sha256={p.name: file_digest(p) for p in
             sorted(Path(__file__).parent.glob('*.py'))}, objective='g_adv;d_adv+public_penalty', particles=None)
+    if getattr(args, 'training_profile', None) == 'anima-2b-v2':
+        from particle_sliders.anima_v2 import PROFILE, geometry
+        contract.update(training_profile=PROFILE, particles=[256, 4], geometry=geometry())
+    return contract
 
 
 def train_cuda(args, prompts, meta, formulation):
@@ -457,7 +486,7 @@ def train_cuda(args, prompts, meta, formulation):
         versions={n: importlib.metadata.version(n) for n in
                   ('torch', 'diffusers', 'transformers', 'peft', 'safetensors')},
         objective='shared ConditionalParticleGAN adapter GAN: frozen positive velocity targets',
-        optimized_mse=False, particles=None, preservation_sampling='4:1 balanced edit:preserve',
+        optimized_mse=False, particles=contract['particles'], preservation_sampling='4:1 balanced edit:preserve',
         teacher_trajectories='alternating neutral and positive, frozen, 8 steps, mu=1.15',
         preservation=list(PRESERVE), verification_prompts=cases,
         verification_uses_training_text=({name: text in training_texts for name, text in cases.items()}

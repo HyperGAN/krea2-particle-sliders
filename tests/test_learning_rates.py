@@ -31,7 +31,7 @@ def test_shared_game_rates_and_exact_resume(tmp_path):
     from particle_sliders.lifecycle import SessionConfig
     from krea2.lifecycle import BACKEND
     config = SessionConfig('krea2', 'lr-standardization-v1', dummy=True, steps=4,
-                           lr=2e-5, d_lr_mult=3)
+                           lr=2e-5, d_lr_mult=3, training_profile='legacy-peft')
     with BACKEND.open(config) as full:
         assert full.game.recipe.lr == 2e-5 and full.game.recipe.d_lr_mult == 3
         assert full.game.prior is None
@@ -49,5 +49,5 @@ def test_shared_game_rates_and_exact_resume(tmp_path):
     from particle_sliders.lifecycle import CheckpointError
     with pytest.raises(CheckpointError):
         with BACKEND.open(SessionConfig('krea2', 'lr-standardization-v1', dummy=True, steps=4,
-                                       lr=3e-5, d_lr_mult=3)) as changed:
+                                       lr=3e-5, d_lr_mult=3, training_profile='legacy-peft')) as changed:
             changed.restore(packet)

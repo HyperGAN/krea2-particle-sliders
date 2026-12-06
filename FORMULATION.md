@@ -2,39 +2,11 @@
 
 # Krea2 training formulation
 
-Current `krea2-particle-sliders` live training executes the installed
-`particle_sliders.engine.ConditionalParticleGAN` API with released ParticleGAN **0.11.1**.
-The exact shared source pin is in pyproject.toml; requirements.txt installs that package. This product does not vendor ParticleGAN. There is no vendored ParticleGAN,
-local GAN loss, product optimizer, or copied shared backend.
+Fresh `krea2-particle-sliders` runs use `anima-2b-v2` with ParticleGAN 0.16.2 and the stock `unified_v17` training engine. `python scripts/train_krea2.py --live` stages the frozen `jimmycarter/krea2-turbo-bbox` transformer and Krea-2-Raw skeleton. Each diffusion and text-fusion attention projection (Q, K, V, O) gets a rank-16 cycle28 branch with alpha 8, width 96, router width 16, and a single shared 256 × 4 particle bank. The frozen text encoder still supplies all prompt embeddings.
 
-`python scripts/train_krea2.py --live` stages the frozen
-`jimmycarter/krea2-turbo-bbox` transformer and `krea/Krea-2-Raw` skeleton,
-attaches DiT PEFT weights, and records frozen positive and neutral velocities on
-identical states and native timesteps. The installed `ImageResponseAdapter`
-recomputes the student using neutral conditioning and those actual PEFT leaves.
-Native pack/unpack preserves `[1,C,1,H,W]`; model time is `raw_t/1000`.
-The installed field critic receives those spatial fields and full native
-conditioning projections. Native `guidance_scale=0` means direct conditional;
-the shared mathematical CFG coefficient for that operation is 1.
+The training cache records positive and neutral velocities at the same latent and native timestep. The student evaluates the neutral prompt. The critic compares the generated and target candidates against the same neutral through a shared, per-position, spectrally normalized width-128 MLP. The stock engine supplies common noise at sigma 0.15 and response scale 1. Krea retains its native `[B,C,1,H,W]` velocity field, the 4:1 edit/preservation sampler and direct conditional turbo card. The default G, D and bank learning rates are 0.00075, 0.009 and 0.03. The host keeps its step budget and accepts explicit learning-rate overrides. Training and export use RAW weights with EMA disabled.
 
-This is an **adapter GAN**. Krea2 has no routed particle bank. The common API
-owns the public BISPF/BISPF optimized losses, critic penalty, optimizers, RNG,
-balanced row sampling, and full-state checkpoints. The edit contrast RMS from
-training rows supplies the response scale. Full balanced cycles contain exactly
-four edited rows per preservation row. No velocity MSE, reconstruction loss, or
-historical hold coefficient is optimized. Only enhance rows with target equal
-to neutral are supported. Scale +1 is the positive teacher, zero disables the
-adapter exactly, and negative strengths are extrapolation, not a trained minus pole.
-
-Checkpoints bind actual frozen transformer/VAE tensor hashes, encoded contexts,
-teacher cache bytes, local model bytes or exact Hub revisions, source/runtime,
-recipe, domain and sampler state. Resume rejects historical MSE state and changed
-cohorts. Crash recovery may continue into a new output directory while preserving
-the original log. Native and PEFT exports retain alpha/rank metadata.
-
-`--dummy` produces stand-in images and one real shared GAN CPU diagnostic. Its
-receipt explicitly says no product weights were trained. CPU tests use real tiny
-Krea2 modules and PEFT; they do not establish full model GPU rendering or image quality.
+Each checkpoint stores `training_state.pt` for FULL resume and a named `.safetensors` for standalone loading. The latter includes all routed leaves, the shared bank, target order, geometry and a digest of the frozen transformer. The native loader recognizes previous PEFT archives and signed strengths. Select `--training-profile legacy-peft` for the previous generator and field critic. To resume an older source cohort, use the original source and dependency versions recorded in its run manifest.
 
 ## Historical releases
 

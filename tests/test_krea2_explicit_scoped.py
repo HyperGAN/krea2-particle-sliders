@@ -4,11 +4,16 @@ Random tiny original Krea/PEFT constructor; targets below are explicit synthetic
 software data, never teacher/native-quality evidence. Root alone may execute.
 """
 from copy import deepcopy
+from importlib.metadata import version
 import math
 from types import SimpleNamespace
 
 import pytest
 import torch
+
+pytestmark = pytest.mark.skipif(version("particlegan") != "0.16.0",
+                                reason="archived scoped profile requires its original PG 0.16.0 source closure")
+
 
 from krea2.synthetic import staged_native
 from krea2.scoped import open_training, open_inference

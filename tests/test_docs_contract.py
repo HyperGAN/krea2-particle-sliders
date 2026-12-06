@@ -82,7 +82,7 @@ def test_formulation_boundaries():
     text = _text("FORMULATION.md")
     assert "HyperGAN/conceptmod" in text
     assert "ParticleGAN" in text
-    assert "does not vendor ParticleGAN" in text
+    assert "stock `unified_v17` training engine" in text
     assert "jimmycarter/krea2-turbo-bbox" in text
     assert "krea2-particle-sliders" in text
     assert "winning_formulation()" in text

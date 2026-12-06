@@ -1,7 +1,7 @@
 """Krea2 product binding; shared particle-sliders owns the entire GAN update.
 
 Frozen native trajectory targets remain on CPU. Only selected latent/context rows
-move to the staged model. This is an adapter GAN, with no routed particle bank.
+move to the staged model. Fresh runs use the shared cycle28 bank and native target/neutral pairs.
 """
 from copy import deepcopy
 import hashlib
@@ -62,15 +62,17 @@ class Krea2Rows:
         # Project each immutable context pair once. Native 4B encoder outputs can
         # be large; retaining/reprojecting an encoding per trajectory state would
         # multiply both host memory and work by the number of sampled timesteps.
-        pairs = list(dict.fromkeys((r['prompt'], r['positive'])
-                                  for pool in (self.edit, self.preserve) for r in pool))
-        context_rows = []
-        for neutral, positive in pairs:
-            row = ResponseRow(self.contexts[neutral], self.contexts[positive], self.contexts[neutral],
-                              torch.zeros(1, 1, 1, 1, 1), timestep=torch.tensor(0.))
-            context_rows.append(PreparedResponse(row, row.latent, row.latent))
-        projected = image_condition_features(context_rows).cpu()
-        templates = {pair: projected[i] for i, pair in enumerate(pairs)}
+        self.paired = hasattr(native.model, '_krea_cycle28')
+        if not self.paired:
+            pairs = list(dict.fromkeys((r['prompt'], r['positive'])
+                                      for pool in (self.edit, self.preserve) for r in pool))
+            context_rows = []
+            for neutral, positive in pairs:
+                row = ResponseRow(self.contexts[neutral], self.contexts[positive], self.contexts[neutral],
+                                  torch.zeros(1, 1, 1, 1, 1), timestep=torch.tensor(0.))
+                context_rows.append(PreparedResponse(row, row.latent, row.latent))
+            projected = image_condition_features(context_rows).cpu()
+            templates = {pair: projected[i] for i, pair in enumerate(pairs)}
         features, identities = [], []
         energy, count = 0., 0
         edited_pairs = {(r['prompt'], r['positive']) for r in self.edit}
@@ -95,24 +97,29 @@ class Krea2Rows:
                         pairs_with_contrast.add(pair)
                     energy += row_energy
                     count += delta.numel()
-                feature = templates[(record['prompt'], record['positive'])].clone()
-                feature[0] = float(record['t']) / 1000.
-                features.append(feature)
+                if not self.paired:
+                    feature = templates[(record['prompt'], record['positive'])].clone()
+                    feature[0] = float(record['t']) / 1000.
+                    features.append(feature)
                 identities.append({k: tensor_identity(record[k]) for k in ('z', 't', 'teacher', 'baseline')})
-        self.features = torch.stack(features)
-        self.condition_width = self.features.shape[1]
+        self.features = None if self.paired else torch.stack(features)
+        self.condition_width = 2 * math.prod(self.response_shape[1:]) if self.paired else self.features.shape[1]
         if edited_pairs != pairs_with_contrast or not math.isfinite(energy):
             raise ValueError('nonzero finite training edit contrast required for every prompt pair')
         self.response_scale = math.sqrt(energy / count)
         self._identity = dict(schema='krea2-native-response-cache-v1', cache_sha256=cache_sha256,
             cache_key=deepcopy(cache['key']), tensors=identities,
             contexts={p: {k: tensor_identity(v) for k, v in c.items()} for p, c in self.contexts.items()},
-            features=tensor_identity(self.features), response_shape=list(self.response_shape),
+            features=tensor_identity(self.features) if self.features is not None else None, response_shape=list(self.response_shape),
             conditioning_policy='shared full-native projections once per immutable context pair; native time/1000',
             mixture='balanced cycles: edit4:preserve1', edit_slots=self.edit_slots,
             preserve_slots=self.preserve_slots, teacher='frozen positive velocity',
             scale=1., training_cfg='direct conditional (native pipeline guidance_scale=0)',
             optimized_mse=False, particles=None)
+
+        if self.paired:
+            self._identity.update(conditioning_policy='frozen target and neutral in native [B,C,1,H,W] order',
+                                  particles=[256, 4])
 
     def _unpack(self, value):
         return self.native.pipe._unpack_latents(value, self.native.args.resolution, self.native.args.resolution)
@@ -144,10 +151,35 @@ class Krea2Rows:
                                 self._unpack(source['baseline']).float().detach().clone())
 
     def conditions(self, indices):
+        if self.paired:
+            from particle_sliders.anima_v2 import pair_condition
+            sources = [self._address(int(i))[0] for i in indices]
+            return pair_condition(*(torch.cat([self._unpack(row[key]) for row in sources])
+                                    for key in ('teacher', 'baseline')), channel_axis=1)
         return torch.stack([self.features[self._address(int(i))[1]] for i in indices])
 
     def identity(self):
         return deepcopy(self._identity)
+
+
+class KreaPairedAdapter(ImageResponseAdapter):
+    def metadata(self):
+        from particle_sliders.anima_v2 import geometry
+        return dict(super().metadata(), protocol='krea2-native-paired-v1', geometry=geometry(),
+                    particle_bank='shared cycle28', conditioning_features='frozen native [target,neutral]',
+                    text_encoder='frozen precomputed Krea native conditioning')
+
+
+def response_adapter(native, identity):
+    attachment = getattr(native.model, '_krea_cycle28', None)
+    if attachment is None:
+        params = image_lora_parameters(native.model)
+        cls = ImageResponseAdapter
+    else:
+        params = attachment.route
+        cls = KreaPairedAdapter
+    return cls('krea2', native.model, params, pipeline=native.pipe,
+               scheduler=native.pipe.scheduler, model_identity=identity)
 
 
 def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed=7,
@@ -158,14 +190,34 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
     from krea2.shared import validate_shared_runtime
     validate_shared_runtime()
     rows = Krea2Rows(native, cache, cache_sha256=cache_sha256)
-    adapter = ImageResponseAdapter('krea2', native.model, image_lora_parameters(native.model),
-        pipeline=native.pipe, scheduler=native.pipe.scheduler, model_identity=dict(model_identity, frozen_cache=rows.identity()))
+    adapter = response_adapter(native, dict(model_identity, frozen_cache=rows.identity()))
     native.params = list(adapter.network.parameters())
+    game_type = ConditionalParticleGAN
+    options = dict(particles=None, response_scale=rows.response_scale, pg_source_profile='release-0.16.2')
     with torch.random.fork_rng(devices=[native.device.index or 0] if native.device.type == 'cuda' else []):
         torch.manual_seed(seed)
-        critic = FieldCritic(rows.response_shape[1], rows.condition_width).to(native.device)
-    game = ConditionalParticleGAN(adapter, rows, critic, particles=None,
-        response_domain='continuous_field', response_scale=rows.response_scale,
+        if rows.paired:
+            from particle_sliders import anima_v2 as recipe
+            from particle_sliders.anima_v2_game import AnimaV2Game
+            game_type = AnimaV2Game
+            if preset != recipe.PRESET:
+                raise ValueError('Krea cycle28 requires unified_v17')
+            route = native.model._krea_cycle28.route
+            critic = recipe.PairedFormCritic(rows.response_shape[1], channel_axis=1).to(native.device)
+            adapter.model_identity['initialization'] = recipe.initialize_fresh(
+                route, critic, seed=seed, cohort_id=cache_sha256,
+                source_identity=model_identity, particles=route.particles)
+            rates = dict(dict(lr=.00075, d_lr_mult=12., prior_lr_mult=40.), **rates)
+            options = dict(particles=route.particles, response_scale=recipe.RESPONSE_SCALE,
+                           sigma=recipe.SIGMA, pg_source_profile='release-0.16.2')
+        else:
+            critic = FieldCritic(rows.response_shape[1], rows.condition_width).to(native.device)
+    game = game_type(adapter, rows, critic, response_domain='continuous_field',
         preset=preset, batch_size=batch_size, seed=seed, total_steps=total_steps,
-        recipe_overrides=rates, sampling='balanced')
+        recipe_overrides=rates, sampling='balanced', **options)
+    if not rows.paired:
+        from importlib.metadata import version
+        from particle_sliders.anima_v2_game import PG_SOURCE_COMMIT, PG_WHEEL_SHA256
+        game._signature.update(pg_version=version('particlegan'), pg_release_wheel_sha256=PG_WHEEL_SHA256,
+                               pg_source_commit=PG_SOURCE_COMMIT)
     return game

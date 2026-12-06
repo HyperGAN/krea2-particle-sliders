@@ -13,8 +13,11 @@ VAE_STATE = ('_conv_num', '_conv_idx', '_feat_map', '_enc_conv_num',
 
 
 def configuration(native, *, dummy):
-    return dict(dummy=dummy, card={} if dummy else
-                {key: getattr(native.args, key) for key in CARD_FIELDS})
+    result = dict(dummy=dummy, card={} if dummy else
+                  {key: getattr(native.args, key) for key in CARD_FIELDS})
+    if hasattr(native.model, '_krea_cycle28'):
+        result['training_profile'] = 'anima-2b-v2'
+    return result
 
 
 def own_native(native):
@@ -27,6 +30,8 @@ def own_native(native):
             try:
                 restore()
             finally:
+                if attachment := getattr(native.model, '_krea_cycle28', None):
+                    attachment.close()
                 if hasattr(native.model, 'unload'):
                     native.pipe.transformer = native.model.unload()
     return close

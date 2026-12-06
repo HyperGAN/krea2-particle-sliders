@@ -55,9 +55,9 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
 
 
 def _profile_options(options):
-    defaults = {'preset': 'bispf_optimized', 'lr': 5e-5}
+    defaults = {'training_profile': 'legacy-peft', 'preset': 'bispf_optimized', 'lr': 5e-5}
     config = defaults | options
-    if config['preset'] not in ('bispf', 'bispf_optimized') or config['lr'] is None:
+    if config['training_profile'] != 'legacy-peft' or config['preset'] not in ('bispf', 'bispf_optimized') or config['lr'] is None:
         raise ValueError('Krea2 HNDL requires its original BISPF preset and positive learning rate')
     return config
 
@@ -72,5 +72,8 @@ def prepare(options, **staged):
         specification_factory=specification, native_factory=native_factory, **staged)
 
 
-BACKEND = Backend('krea2-hndl', product.capabilities({}), prepare, validate,
-                  product.capabilities, product.preflight)
+def capabilities(options):
+    return product.capabilities(_profile_options(options))
+
+
+BACKEND = Backend('krea2-hndl', capabilities({}), prepare, validate, capabilities, product.preflight)
