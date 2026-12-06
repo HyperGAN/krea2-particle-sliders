@@ -1,0 +1,144 @@
+{
+  "schema": "krea2-native-paired-pretrained-smoke-v1",
+  "date": "2026-12-06",
+  "product_revision": "6818ddfe2471d64ad845f022e84a8bbb1d4c1694",
+  "merged_product": "4da59971c4c2b81cbcfad191b693a1f80c75a5af",
+  "core_revision": "8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03",
+  "particlegan": "0.16.2",
+  "scope": "Two native training updates with one FULL restore and a standalone RAW replay on an edited training row. Held-out effect strength and aesthetic quality were unmeasured.",
+  "model_id": "jimmycarter/krea2-turbo-bbox",
+  "model_revision": "ec7aa643a4da7e56a08c1778e03e837a2e57a94b",
+  "skeleton": "krea/Krea-2-Raw",
+  "skeleton_revision": "6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603",
+  "transformer_state_sha256": "3ca1cd3f09855b3fd05d60a4414f0cdbe2fb2135101eb44cd0e734d4b86146d1",
+  "formulation": {
+    "formulation": "anima-2b-v2",
+    "generator": "cycle28",
+    "rank": 16,
+    "alpha": 8,
+    "particles": 256,
+    "particle_dim": 4,
+    "router_width": 16,
+    "branch_width": 96,
+    "routing": "dense-softmax",
+    "shared_cloud": true,
+    "zero_init_up": true,
+    "critic": "paired-form-mlp",
+    "critic_width": 128,
+    "hidden_layers": 2,
+    "per_position": true,
+    "spectral_norm": true,
+    "condition": "target-neutral",
+    "coordinates": "absolute",
+    "score_bound": 0,
+    "preset": "unified_v17",
+    "sigma": 0.15,
+    "response_scale": 1.0,
+    "weights": "RAW",
+    "ema_decay": null
+  },
+  "adapter": {
+    "attention_projection_targets": 128,
+    "by_native_group": {
+      "text_fusion": 16,
+      "transformer_blocks": 112
+    },
+    "trainable_parameters": 22156800,
+    "bank_shape": [
+      256,
+      4
+    ]
+  },
+  "inputs": {
+    "resolution": [
+      128,
+      128
+    ],
+    "batch": 2,
+    "seed": 1,
+    "cached_steps_per_trajectory": 8,
+    "response_shape": [
+      1,
+      16,
+      1,
+      16,
+      16
+    ],
+    "edit_seed": 1,
+    "neutral": "An enamel teacup on a tiled windowsill in soft afternoon light.",
+    "positive": "An enamel teacup on a tiled windowsill in soft afternoon light. The glaze shimmers with a moving oil-slick rainbow.",
+    "preservation_seed": 2,
+    "preservation": "A small clock on a kitchen shelf."
+  },
+  "rates": {
+    "generator": 0.00075,
+    "critic": 0.009,
+    "bank": 0.03
+  },
+  "step_statistics": [
+    {
+      "step": 1,
+      "g_loss": 2.842242956161499,
+      "g_adv": 2.8404407501220703,
+      "d_loss": 1.0422810316085815,
+      "d_adv": 1.0422751903533936,
+      "d_pen": 5.880194748897338e-06,
+      "prior_regularization": 0.001802177052013576
+    },
+    {
+      "step": 2,
+      "g_loss": 1.340417504310608,
+      "g_adv": 1.338641881942749,
+      "d_loss": 1.0329269170761108,
+      "d_adv": 1.032926321029663,
+      "d_pen": 6.473657663264021e-07,
+      "prior_regularization": 0.0017755673034116626
+    }
+  ],
+  "verification": {
+    "checkpoint_schema": "krea2-gan-adapter-paired-v1",
+    "raw_format": "krea2-anima-2b-v2-raw-v1",
+    "checkpoint_completed_steps": 1,
+    "second_update_after_full_restore": true,
+    "off_digest": {
+      "shape": [
+        1,
+        64,
+        64
+      ],
+      "dtype": "torch.float32",
+      "sha256": "8ed79f0c5beb28482605ca067326ee25c7df647d70a88fc3ec62ae9779fc26e0"
+    },
+    "on_digest": {
+      "shape": [
+        1,
+        64,
+        64
+      ],
+      "dtype": "torch.float32",
+      "sha256": "cdbcf1b2ee3241ab02de2863403148fd43ea04c050d0370536cd5978cb43c916"
+    },
+    "standalone_raw_on_exact": true,
+    "standalone_raw_off_exact": true,
+    "off_exact_frozen": true,
+    "trained_on_differs_from_off": true,
+    "frozen_transformer_exact_after": true,
+    "artifact_sha256": {
+      "oil-slick.safetensors": "272182e1b8c7ef5d3c2ed2fdc0b3df0d471a5aa229501d079c2dc0d73cf34155",
+      "training_state.pt": "610da283ad276791cde145d1a9d8f77735b8033da61d366d76f9bdb2be8fca5a",
+      "gan_adapter.pt": "5a60e4ca8b5414ecabede1f697d0e76b280ff01bc8217b5f2cf8730e0f1a3190"
+    }
+  },
+  "resources": {
+    "gpu": "NVIDIA RTX A6000",
+    "device_index": 0,
+    "elapsed_seconds": 276.19342259690166,
+    "peak_allocated_gib": 32.43080711364746,
+    "peak_process_gpu_mib": 33592
+  },
+  "provenance": {
+    "local_result_sha256": "e0c4fea36033d74b8db4346034bc91fb131d999bbef3fb0b7201c089ecbe7ce2",
+    "gpu_audit_sha256": "65be250600db5c26a75f50a7a809be4c9c0b59e573b1374c4540f839291e14eb",
+    "probe_source_sha256": "7587bbd9fa1a7a4edf6874b2c412313c51e98e856dafa03fca29ff2901439a1e"
+  }
+}
