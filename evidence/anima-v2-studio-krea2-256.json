@@ -1,0 +1,202 @@
+{
+  "schema": "krea2-native-paired-studio-256-pretrained-qualification-v1",
+  "date": "2026-12-06",
+  "scope": "Two fresh steps on the pretrained Krea diffusion transformer through the Studio prompt-pair train_command. Native sampler observations record pixel change; no comparative semantic effect score was collected.",
+  "profile": "anima-2b-v2",
+  "slider": {
+    "name": "Cyan clockwork rings",
+    "neutral": "An unadorned mechanical pocket watch on black felt",
+    "positive": "A mechanical pocket watch projecting translucent cyan clockwork rings onto black felt"
+  },
+  "source": {
+    "studio": "b079b510a457ee55a10eae87f17e81772808b9f9",
+    "product": "981ec24add43a62ee0196543349972f695f9d743",
+    "product_wheel_sha256": "44affdb3b6019a79c2245f6537d6fef00c47ba12b125b623adc97f6056f51b55",
+    "product_merge": "753e743fccad5f2949f3e3230dfbb25d9fda8905",
+    "core": "8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03",
+    "particlegan": "0.16.2",
+    "particlegan_commit": "c2f5e76396d0922876b60303d7551302af892bc9",
+    "particlegan_wheel_sha256": "5d5fe74b8c7f3c01897544f8018885e0a91a8e243bfc1c5ea2a017c58cef20a2",
+    "release_manifest_sha256": "e70502a1bf76fde796f203788fd6dd9486dfafb1aff67b46e8459610cea9b8c2"
+  },
+  "model": {
+    "id": "jimmycarter/krea2-turbo-bbox",
+    "revision": "ec7aa643a4da7e56a08c1778e03e837a2e57a94b",
+    "skeleton_revision": "6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603",
+    "frozen_transformer_sha256": "3ca1cd3f09855b3fd05d60a4414f0cdbe2fb2135101eb44cd0e734d4b86146d1",
+    "dtype": "bfloat16",
+    "native_attention_targets": 128,
+    "trainable_parameters": 22156800
+  },
+  "method": {
+    "entry": "scripts/particle_image_train.py -> krea2.train.train -> train_cuda -> AnimaV2Game",
+    "resolution": 256,
+    "seed": 41,
+    "preset": "unified_v17",
+    "batch": 2,
+    "g_lr": 0.00075,
+    "d_lr_mult": 12.0,
+    "prior_lr_mult": 40.0,
+    "sample_steps": 8,
+    "cache_seeds": 2,
+    "distinct_teacher_edit_states": 16,
+    "distinct_preservation_states": 24,
+    "training_shape": [
+      1,
+      16,
+      32,
+      32
+    ],
+    "native_response_shape": [
+      1,
+      16,
+      1,
+      32,
+      32
+    ],
+    "coordinates_per_example": 16384,
+    "resolved_penalty_domain": "image",
+    "geometry": {
+      "alpha": 8,
+      "branch_width": 96,
+      "condition": "target-neutral",
+      "coordinates": "absolute",
+      "critic": "paired-form-mlp",
+      "critic_width": 128,
+      "ema_decay": null,
+      "formulation": "anima-2b-v2",
+      "generator": "cycle28",
+      "hidden_layers": 2,
+      "particle_dim": 4,
+      "particles": 256,
+      "per_position": true,
+      "preset": "unified_v17",
+      "rank": 16,
+      "response_scale": 1.0,
+      "router_width": 16,
+      "routing": "dense-softmax",
+      "score_bound": 0,
+      "shared_cloud": true,
+      "sigma": 0.15,
+      "spectral_norm": true,
+      "weights": "RAW",
+      "zero_init_up": true
+    }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "g_loss": 1.9874475002288818,
+      "g_adv": 1.9856452941894531,
+      "prior_regularization": 0.001802177052013576,
+      "d_loss": 1.0384399890899658,
+      "d_adv": 1.0384399890899658,
+      "d_pen": 1.9470443035629614e-09,
+      "seconds": 7.991642713546753
+    },
+    {
+      "step": 2,
+      "g_loss": 3.0574307441711426,
+      "g_adv": 3.0556721687316895,
+      "prior_regularization": 0.0017585536697879434,
+      "d_loss": 1.0354222059249878,
+      "d_adv": 1.0354219675064087,
+      "d_pen": 2.0853292426181724e-07,
+      "seconds": 6.521864891052246
+    }
+  ],
+  "hardware": {
+    "gpu": "NVIDIA RTX A6000",
+    "index": 1,
+    "start_utc": "2026-12-06T19:16:42.942559+00:00",
+    "end_utc": "2026-12-06T19:22:10.956032+00:00",
+    "process_peak_mib": 33592,
+    "torch_peak_allocated_gib": 32.43080711364746
+  },
+  "artifacts": {
+    "raw_schema": "krea2-anima-2b-v2-raw-v1",
+    "raw_sha256": "fa9e6f0728ee207c474c8d7c5f05fdd014f1ac67e2a36c1e67791f14a41306d0",
+    "full_sha256": "9b62c9a719491e1c5c5b1e822366e12f7c46a95c061ebf4f14d215c80d5a71bd",
+    "export_sha256": "5036ce90d0e8a60ab1a7902eec4a8e3aac93f2800d8262ecc7228d04046a49f5",
+    "raw_strictly_reloaded": true,
+    "raw_full_equal_tensor_count": 2305,
+    "matched_native_projection_count": 8,
+    "projection_probe_scales": [
+      0.0,
+      1.0,
+      0.5,
+      -1.0
+    ],
+    "nonzero_on_minus_off_probe_count": 8
+  },
+  "validation": {
+    "postprocess": "Separate CPU process, frozen 12B model, all standalone RAW tensors compared to source-bound FULL and GAN export; 8 native frozen-model projection forwards compared after FULL and independent RAW attachment at four scales.",
+    "previous_0_3_0_pretrained_128_raw_under_new_loader": {
+      "raw_sha256": "272182e1b8c7ef5d3c2ed2fdc0b3df0d471a5aa229501d079c2dc0d73cf34155",
+      "checkpoint_step": 1,
+      "raw_full_equal_tensor_count": 2305,
+      "matched_native_projection_count": 8,
+      "projection_probe_scales": [
+        0.0,
+        1.0,
+        0.5,
+        -1.0
+      ],
+      "nonzero_on_minus_off_probe_count": 8
+    },
+    "previous_0_3_0_tiny_32_full": "Source-bound FULL continued step 1 to 2 bitwise identical to uninterrupted state with the original 0.3.0 stack. Standalone RAW reproduced original model output at -1, 0, 0.5 and 1 using 0.3.1."
+  },
+  "gallery": {
+    "sample_seed": 42,
+    "off_equals_pretraining_on_fitted_prompt": true,
+    "pixel_measure": "Per-channel absolute difference averaged over 256x256 RGB8, in pixel levels on a 0 to 255 scale.",
+    "cases": [
+      {
+        "role": "fitted pocket watch",
+        "training_text": true,
+        "caption": "An unadorned mechanical pocket watch on black felt",
+        "files_by_scale": {
+          "0.0": "79d92d5da9ebd3d309a466933002ecb03a5efdc2001a238582ba6db88fe89c4d",
+          "0.5": "4e204eca15e16225534bb6613841b5fe220ac6fd1ef12e3e50e839ba738034fd",
+          "1.0": "7ee63e23b114c6e340fbbd4874b21295b17429d637583432343e4d7884503557"
+        },
+        "mean_absolute_RGB8_delta_from_off": {
+          "0.5": 4.06259,
+          "1.0": 5.10055
+        },
+        "native_sample_label": "knight"
+      },
+      {
+        "role": "held-out bridge",
+        "training_text": false,
+        "caption": "A lone warrior guarding a volcanic bridge.\n@dramatic lighting, detailed fantasy game art; Digital illustration\n~A stone bridge above a glowing lava river.\npe:1[220,80,780,950] An adult warrior in steel armor, holding a sword, standing guard.",
+        "files_by_scale": {
+          "0.0": "8b11025dcc48df128e5d124f77f4a9cfb43dc7357b1356fb2e6905d5cb82b8ae",
+          "0.5": "ddd84cff0be49b35765cdaa29d6b944731b558e38ea32d81ff48753d280beb54",
+          "1.0": "2d9a4b60a28b718a8279ab284c05d33da445aac8f23ffda19842a08509cda26c"
+        },
+        "mean_absolute_RGB8_delta_from_off": {
+          "0.5": 6.02179,
+          "1.0": 4.91222
+        },
+        "native_sample_label": "heldout-bridge"
+      },
+      {
+        "role": "held-out fruit control",
+        "training_text": false,
+        "caption": "a bowl of fruit on a table",
+        "files_by_scale": {
+          "0.0": "0f41d7f90b2381c9e450a59d871ff4d286801c42d7bea9aba1f151721e7828a2",
+          "0.5": "011a6022287421dcf0da9024e6a4996c9d033871badd2f95625be042ed76a2fb",
+          "1.0": "16b644226ecad6a2d8b8b1ecb52c552399cf38e71aa295b94b0f2829361d2aba"
+        },
+        "mean_absolute_RGB8_delta_from_off": {
+          "0.5": 1.45997,
+          "1.0": 14.01314
+        },
+        "native_sample_label": "fruit-control"
+      }
+    ],
+    "native_grid_sha256": "502408f140ed2691d4cb234b85be5bed01ccff875f11ea3c126b3be43f2e6eda"
+  }
+}
