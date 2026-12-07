@@ -10,7 +10,7 @@ this documentation does not bundle them or make old packets compatible.
 
 # Krea2 common lifecycle
 
-The `krea2` session default is `anima-2b-v2`. Supply `training_profile="legacy-peft"` for the previous adapter. Fresh sessions train the shared cycle28 bank and native Q/K/V/O branches on matched target/neutral velocity fields using the paired critic. The native turbo sampler uses eight steps, CFG 0 and mu 1.15. The separate HNDL build uses its recorded PEFT profile and source pin.
+Fresh `krea2` sessions train the shared cycle28 bank and native Q/K/V/O branches on matched target/neutral velocity fields using the paired critic. The native turbo sampler uses eight steps, CFG 0 and mu 1.15. Use the recorded configuration and source pin when reopening archived session packets. The separate HNDL build uses its recorded PEFT profile and source pin.
 
 New ParticleGAN sessions explicitly set `ema_decay=None` and use RAW weights
 for training, evaluation, export and inference. Do not maintain or compare EMA
