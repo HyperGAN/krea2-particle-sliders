@@ -94,7 +94,8 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("--name", type=str, default="smile-krea2-bbox")
-    parser.add_argument("--training-profile", choices=("anima-2b-v2", "legacy-peft"), default=None)
+    parser.add_argument("--training-profile", choices=("anima-2b-v2", "legacy-peft"),
+                        help=argparse.SUPPRESS)
     parser.add_argument("--rank", type=int, default=RANK)
     parser.add_argument("--resolution", type=int, default=RESOLUTION)
     parser.add_argument(
@@ -370,7 +371,14 @@ def train(args: argparse.Namespace) -> dict | Path:
 
 
 def main(argv: list[str] | None = None) -> None:
-    train(parse_args(argv))
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    requested = args.training_profile
+    args.training_profile = None
+    resolve_training_profile(args)
+    if requested is not None and requested != args.training_profile:
+        parser.error("Omit the training profile. New runs use the built-in recipe and saved runs use their recorded recipe.")
+    train(args)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ from krea2.engine import build_game
 from krea2.merged_lora import load_model, set_strength
 from krea2.paired import CHECKPOINT_SCHEMA, LEGACY, artifact_profile, load_raw
 from krea2.synthetic import staged_fixture, staged_native
-from krea2.train import parse_args
+from krea2.train import build_parser, main, parse_args
 from particle_sliders.anima_v2 import PROFILE, geometry, pair_condition
 
 
@@ -56,6 +56,19 @@ def test_paired_game_and_raw(tmp_path):
         load_raw(model, raw)
     assert not hasattr(model, '_krea_cycle28')
     assert parse_args(['--live', '--training-profile', LEGACY]).training_profile == LEGACY
+
+
+def test_training_cli_uses_built_in_or_saved_recipe(tmp_path, monkeypatch):
+    profiles = []
+    monkeypatch.setattr("krea2.train.train", lambda args: profiles.append(args.training_profile))
+    assert "--training-profile" not in build_parser().format_help()
+    main(["--live"])
+    with pytest.raises(SystemExit) as error:
+        main(["--live", "--training-profile", LEGACY])
+    assert error.value.code == 2
+    (tmp_path / "run.json").write_text('{"training_contract":{}}')
+    main(["--live", "--resume", str(tmp_path / "checkpoint-0001")])
+    assert profiles == [PROFILE, LEGACY]
 
 
 def test_256px_paired_penalty_uses_true_single_image_lattice():
