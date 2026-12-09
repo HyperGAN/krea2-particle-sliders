@@ -11,8 +11,8 @@ import math
 
 import torch
 
-from particle_sliders.engine import ConditionalParticleGAN, validate_engine_domain
-from particlegan.recipes import DEFAULT_RECIPE
+from particle_sliders.engine import ConditionalParticleGAN, PG_SOURCE_PROFILE, validate_engine_domain
+from krea2.formulation import KREA_PRESET
 from particle_sliders.backends import PreparedResponse, ResponseRow
 from krea2.checkpoints import file_digest
 from krea2.image_bindings import (
@@ -206,7 +206,7 @@ def response_adapter(native, identity):
 
 
 def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed=7,
-               batch_size=2, preset=DEFAULT_RECIPE, lr=None, d_lr_mult=None):
+               batch_size=2, preset=KREA_PRESET, lr=None, d_lr_mult=None):
     """Bind staged native components; never load weights or start a device job."""
     from .learning_rates import recipe_overrides
     rates = recipe_overrides(lr=lr, d_lr_mult=d_lr_mult)
@@ -216,7 +216,7 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
     adapter = response_adapter(native, dict(model_identity, frozen_cache=rows.identity()))
     native.params = list(adapter.network.parameters())
     game_type = ConditionalParticleGAN
-    options = dict(particles=None, response_scale=rows.response_scale, pg_source_profile='release-0.16.2')
+    options = dict(particles=None, response_scale=rows.response_scale, pg_source_profile=PG_SOURCE_PROFILE)
     with torch.random.fork_rng(devices=[native.device.index or 0] if native.device.type == 'cuda' else []):
         torch.manual_seed(seed)
         if rows.paired:
@@ -232,7 +232,7 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
                 source_identity=model_identity, particles=route.particles)
             rates = dict(dict(lr=.00075, d_lr_mult=12., prior_lr_mult=40.), **rates)
             options = dict(particles=route.particles, response_scale=recipe.RESPONSE_SCALE,
-                           sigma=recipe.SIGMA, pg_source_profile='release-0.16.2')
+                           sigma=recipe.SIGMA, pg_source_profile=PG_SOURCE_PROFILE)
         else:
             critic = FieldCritic(rows.response_shape[1], rows.condition_width).to(native.device)
     game = game_type(adapter, rows, critic, response_domain='continuous_field',

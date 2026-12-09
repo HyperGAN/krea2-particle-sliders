@@ -19,7 +19,7 @@ def test_paired_game_and_raw(tmp_path):
     n.out, n.args.name = tmp_path, 'fixture'
     g = build_game(n, cache, cache_sha256='native-fixture', model_identity={'kind': 'tiny'}, total_steps=2)
     route = n.model._krea_cycle28.route
-    assert g.prior.z is route.particles and g._signature['pg_version'] == '0.16.2'
+    assert g.prior.z is route.particles and g._signature['pg_version'] == '0.17.0'
     assert g.recipe.name == 'unified_v17' and g.response_scale == 1. and g.sigma == .15
     assert g.backend.metadata()['geometry'] == geometry()
     assert len(route.names) == 12

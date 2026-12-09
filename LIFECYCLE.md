@@ -1,4 +1,4 @@
-> Fresh Krea training uses ParticleGAN 0.16.2 and the core source pinned in pyproject.toml. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
+> Fresh Krea training uses ParticleGAN 0.17.0 and the core source pinned in pyproject.toml. Earlier release records are in the [archived checkout](https://github.com/HyperGAN/krea2-particle-sliders/tree/cf8a452bd55588598a2d538aadc5dc13aa654656).
 
 The current [Warm Amber RAW32 rate record](docs/finished-output-learning-rates.md)
 records a native image comparison. It selects G=0.036 with
