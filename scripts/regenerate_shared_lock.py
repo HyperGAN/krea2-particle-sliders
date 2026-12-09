@@ -68,7 +68,9 @@ def main():
                 expected.add(relative.as_posix())
     if set(sources) != expected:
         parser.error('core wheel omits or adds files relative to the exact recursive Git closure')
-    pg = next(x.split('==', 1)[1] for x in manifest['project']['dependencies'] if x.startswith('particlegan=='))
+    pg = next(x.split('==', 1)[1] for x in project['project']['dependencies'] if x.startswith('particlegan=='))
+    if pg != json.loads(source(prefix + 'particle_sliders/engine_release.json'))['version']:
+        parser.error('product ParticleGAN pin differs from the exact core release')
     lock = dict(schema='krea2-shared-api-v3', repository='https://github.com/HyperGAN/particle-sliders',
         distribution='particle-sliders-core', commit=commit,
         version=metadata['Version'], particlegan=pg,

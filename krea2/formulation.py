@@ -5,12 +5,12 @@ Krea2's live updates. They must not be used as proof of a GAN training path.
 """
 from importlib.metadata import version
 
-from particlegan.recipes import DEFAULT_RECIPE
+KREA_PRESET = "unified_v17"
 
-TRAINING_PRESETS = (DEFAULT_RECIPE, "bispf", "bispf_optimized")
+TRAINING_PRESETS = (KREA_PRESET, "bispf", "bispf_optimized")
 
 
-def formulation_record(preset=DEFAULT_RECIPE):
+def formulation_record(preset=KREA_PRESET):
     from krea2.shared import validate_shared_runtime
     runtime = validate_shared_runtime()
     return dict(shared_runtime=runtime, api='particle_sliders.engine.ConditionalParticleGAN',
@@ -39,7 +39,7 @@ def cpu_gan_step():
                 torch.tensor(0.), torch.zeros(1, 1, 2, 2), timestep=torch.tensor(500.))) for i in range(2)]
         game = ConditionalParticleGAN(backend, rows, ConditionalReadoutCritic(4, 1),
             conditions=torch.tensor([[0.], [1.]]), particles=None,
-            response_domain='continuous_field', total_steps=2, batch_size=2, seed=7)
+            response_domain='continuous_field', preset=KREA_PRESET, total_steps=2, batch_size=2, seed=7)
         stats = game.step()
     return dict(stats, diagnostic_only=True, trained_product_weights=False,
                 common_api='particle_sliders.engine.ConditionalParticleGAN',

@@ -6,9 +6,7 @@ from pathlib import Path
 from particle_sliders.lifecycle import (
     Backend, Binding, Capabilities,
 )
-from particlegan.recipes import DEFAULT_RECIPE
-
-from .formulation import TRAINING_PRESETS
+from .formulation import KREA_PRESET, TRAINING_PRESETS
 from .native_runtime import check_request, observation, own_native, render_callback
 
 
@@ -81,9 +79,9 @@ def validate(options, *, runtime_validator=None):
             raise ValueError('Krea2 requires an existing local cache_file')
         _validate_device(options, _native_arguments(options))
     _validate_prompts(options.get('render_prompts'))
-    if options.get('training_profile', 'anima-2b-v2') == 'anima-2b-v2' and options.get('dummy') and options.get('preset', DEFAULT_RECIPE) != DEFAULT_RECIPE:
+    if options.get('training_profile', 'anima-2b-v2') == 'anima-2b-v2' and options.get('dummy') and options.get('preset', KREA_PRESET) != KREA_PRESET:
         raise ValueError('anima-2b-v2 requires unified_v17')
-    if options.get('preset', DEFAULT_RECIPE) not in TRAINING_PRESETS:
+    if options.get('preset', KREA_PRESET) not in TRAINING_PRESETS:
         raise ValueError('unsupported Krea2 PG preset')
     from .learning_rates import recipe_overrides
     recipe_overrides(lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
@@ -163,7 +161,7 @@ def prepare(options, *, native=None, cache=None, before_update=None,
             raise ValueError('Krea2 cache differs from staged frozen conditioning')
         game = (game_builder or build_game)(native, cache, cache_sha256=checksum, model_identity=_product_identity(identity),
             total_steps=options.get('steps', 4), seed=options.get('seed', 7),
-            batch_size=options.get('batch', 2), preset=options.get('preset', DEFAULT_RECIPE), lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
+            batch_size=options.get('batch', 2), preset=options.get('preset', KREA_PRESET), lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult'))
         from .native_inference import specification
         inference = (specification_factory or specification)(native, game.backend, dummy=bool(options.get('dummy')))
     except BaseException:

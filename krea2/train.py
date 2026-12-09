@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"guidance {TURBO_GUIDANCE:g}, mu={TURBO_MU:g}. "
             "VAE and text encoder come from krea/Krea-2-Raw. "
             "The live game is particle_sliders.engine.ConditionalParticleGAN "
-            "using ParticleGAN 0.16.2 with the cycle28 particle bank and paired critic. "
+            "using ParticleGAN 0.17.0 with the cycle28 particle bank and paired critic. "
             "--dummy never downloads Hub weights."
         )
     )
@@ -151,10 +151,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hold_weight", type=float, default=HOLD_WEIGHT,
                         help="historical MSE option; GAN uses balanced4:1 edit/preserve sampling")
     parser.add_argument("--gan_batch_size", type=int, default=2)
-    from particlegan.recipes import DEFAULT_RECIPE
-    from .formulation import TRAINING_PRESETS
+    from .formulation import KREA_PRESET, TRAINING_PRESETS
 
-    parser.add_argument("--gan_preset", choices=TRAINING_PRESETS, default=DEFAULT_RECIPE)
+    parser.add_argument("--gan_preset", choices=TRAINING_PRESETS, default=KREA_PRESET)
     parser.add_argument("--lora_targets", type=str, default=LORA_TARGETS_DEFAULT, choices=LORA_CHOICES)
     parser.add_argument("--lm_target", type=str, default=LM_TARGET_DEFAULT, choices=LM_CHOICES)
     parser.add_argument("--recipe", choices=list(RECIPE_CHOICES), default=RECIPE_DEFAULT)

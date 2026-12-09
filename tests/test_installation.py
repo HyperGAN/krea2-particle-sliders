@@ -25,8 +25,8 @@ def test_canonical_and_candidate_runtime_locks():
     candidate = tomllib.loads((ROOT / 'profiles/hypergan-hndl/pyproject.toml').read_text())
     assert default['project']['version'] == '0.3.1'
     assert lock['schema'] == 'krea2-shared-api-v3'
-    assert lock['version'] == '0.16.0' and lock['particlegan'] == '0.16.2'
-    assert lock['commit'] == '8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03'
+    assert lock['version'] == '0.16.0' and lock['particlegan'] == '0.17.0'
+    assert lock['commit'] == '123a1c9f7d37f85d3098b4735a225f8c3a0e6a26'
     assert lock['commit'] in default['project']['dependencies'][0]
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
@@ -42,7 +42,7 @@ def test_inspection_checks_installed_distribution(tmp_path):
     report = json.loads(result.stdout)
     assert report['status'] == 'passed'
     assert report['shared']['version'] == '0.16.0'
-    assert report['shared']['particlegan'] == '0.16.2'
+    assert report['shared']['particlegan'] == '0.17.0'
     assert report['cuda_initialized'] is False
     origin = Path(report['origins']['krea2']).resolve()
     if report['installation']['editable']:
