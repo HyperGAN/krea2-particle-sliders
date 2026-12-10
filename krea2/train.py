@@ -89,12 +89,12 @@ def build_parser() -> argparse.ArgumentParser:
             f"guidance {TURBO_GUIDANCE:g}, mu={TURBO_MU:g}. "
             "VAE and text encoder come from krea/Krea-2-Raw. "
             "The live game is particle_sliders.engine.ConditionalParticleGAN "
-            "using ParticleGAN 0.17.0 with the cycle28 particle bank and paired critic. "
+            "using ParticleGAN 0.17.0 with the joint2 shared-net particle bank and joint2 comparator critic. "
             "--dummy never downloads Hub weights."
         )
     )
     parser.add_argument("--name", type=str, default="smile-krea2-bbox")
-    parser.add_argument("--training-profile", choices=("anima-2b-v2", "legacy-peft"),
+    parser.add_argument("--training-profile", choices=("particle-joint2-r16-v1", "anima-2b-v2", "legacy-peft"),
                         help=argparse.SUPPRESS)
     parser.add_argument("--rank", type=int, default=RANK)
     parser.add_argument("--resolution", type=int, default=RESOLUTION)
@@ -192,7 +192,8 @@ def resolve_training_profile(args):
             from .paired import artifact_profile
             args.training_profile = artifact_profile(args.load_te_lora)
         else:
-            args.training_profile = "anima-2b-v2"
+            from .paired import PROFILE
+            args.training_profile = PROFILE  # fresh jobs: the joint2 winner
     return args
 
 
@@ -210,9 +211,10 @@ def train(args: argparse.Namespace) -> dict | Path:
     assert_krea2_only(args.model_id, getattr(args, "transformer", None))
     assert_krea2_skeleton(str(args.skeleton_model))
     formulation = formulation_record(args.gan_preset)
-    if args.training_profile == "anima-2b-v2" and (args.live or args.print_card):
-        from particle_sliders.anima_v2 import geometry
-        formulation.update(generator_arm="cycle28", particles=[256, 4], geometry=geometry())
+    if args.training_profile in ("particle-joint2-r16-v1", "anima-2b-v2") and (args.live or args.print_card):
+        from .paired import JOINT2, recipe_for
+        formulation.update(generator_arm="shared-net" if args.training_profile == JOINT2 else "cycle28",
+                           particles=[256, 4], geometry=recipe_for(args.training_profile).geometry())
     if args.print_card:
         card = live_train_card(
             name=args.name,

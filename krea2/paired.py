@@ -1,4 +1,9 @@
-"""Krea's native Q/K/V/O attachment and portable RAW cycle28 artifact."""
+"""Krea's native Q/K/V/O attachment and portable RAW paired artifacts.
+
+Fresh jobs train the joint2 winner (``particle-joint2-r16-v1``): shared-net
+rank-16 branches with one shared width-384 mixing net and the 256x4 bank.
+Archived ``anima-2b-v2`` (cycle28) RAWs keep their own format and still load.
+"""
 from contextlib import contextmanager
 from pathlib import Path
 import hashlib
@@ -13,10 +18,32 @@ from torch import nn
 from particle_sliders.routed_mixer import Mixer
 from .defaults import MODEL_ID
 
-FORMAT = 'krea2-anima-2b-v2-raw-v1'
+JOINT2 = 'particle-joint2-r16-v1'
+CYCLE28 = 'anima-2b-v2'
+PROFILE = JOINT2  # fresh default
+PAIRED_PROFILES = (JOINT2, CYCLE28)
+FORMATS = {JOINT2: 'krea2-joint2-r16-v1-raw-v1', CYCLE28: 'krea2-anima-2b-v2-raw-v1'}
+PROFILE_OF_FORMAT = {value: key for key, value in FORMATS.items()}
+FORMAT = FORMATS[PROFILE]
 CHECKPOINT_SCHEMA = 'krea2-gan-adapter-paired-v1'
 LEGACY = 'legacy-peft'
 PROJECTIONS = ('to_q', 'to_k', 'to_v', 'to_out.0')
+
+
+def recipe_for(profile):
+    """The core module of a paired profile: joint2 for fresh runs, anima_v2 for archived RAWs."""
+    if profile == JOINT2:
+        from particle_sliders import joint2 as recipe
+    elif profile == CYCLE28:
+        from particle_sliders import anima_v2 as recipe
+    else:
+        raise ValueError(f'Unknown Krea paired profile {profile!r}')
+    return recipe
+
+
+def raw_profile(path):
+    with safe_open(str(path), framework='pt', device='cpu') as f:
+        return PROFILE_OF_FORMAT.get((f.metadata() or {}).get('format'))
 
 
 def resolve_raw(path):
@@ -27,15 +54,14 @@ def resolve_raw(path):
         if identity['schema'] == CHECKPOINT_SCHEMA:
             return path / identity['native_weights']
         return None
-    if path.is_file():
-        with safe_open(str(path), framework='pt', device='cpu') as f:
-            if (f.metadata() or {}).get('format') == FORMAT:
-                return path
+    if path.is_file() and raw_profile(path) is not None:
+        return path
     return None
 
 
 def artifact_profile(path):
-    return 'anima-2b-v2' if resolve_raw(path) is not None else LEGACY
+    raw = resolve_raw(path)
+    return LEGACY if raw is None else raw_profile(raw)
 
 
 def transformer_digest(transformer):
@@ -48,9 +74,13 @@ def transformer_digest(transformer):
 
 
 class KreaBranches(nn.Module):
-    def __init__(self, transformer):
+    def __init__(self, transformer, profile=PROFILE):
         super().__init__()
-        from particle_sliders import anima_v2 as recipe
+        recipe = recipe_for(profile)
+        self.profile = profile
+        if profile == JOINT2:
+            # One shared width-384 mixing net, registered and saved once here.
+            self.net = recipe.shared_net()
         groups = {name: layer for name, layer in transformer.named_modules()
                   if hasattr(layer, 'to_q') and hasattr(layer, 'to_k')}
         if not groups:
@@ -64,7 +94,11 @@ class KreaBranches(nn.Module):
                 if not isinstance(projection, nn.Linear):
                     raise ValueError(f'Expected native linear at {name}.{suffix}')
                 self.names.append(f'{name}.{suffix}')
-                self.branches.append(recipe.Cycle28Branch(projection.in_features, projection.out_features))
+                if profile == JOINT2:
+                    branch = recipe.SharedNetBranch(projection.in_features, projection.out_features, self.net)
+                else:
+                    branch = recipe.Cycle28Branch(projection.in_features, projection.out_features)
+                self.branches.append(branch)
         self.particles = recipe.shared_particles()
         self.to(device=next(transformer.parameters()).device, dtype=torch.float32)
 
@@ -81,15 +115,15 @@ class KreaBranches(nn.Module):
 
 def load_raw(transformer, path):
     """Read and validate all portable weights before attaching hooks to a model."""
-    from particle_sliders import anima_v2 as recipe
     with safe_open(str(path), framework='pt', device='cpu') as f:
         meta = f.metadata() or {}
-        if (meta.get('format') != FORMAT or meta.get('model') != MODEL_ID
-                or json.loads(meta['geometry']) != recipe.geometry()
+        profile = PROFILE_OF_FORMAT.get(meta.get('format'))
+        if (profile is None or meta.get('model') != MODEL_ID
+                or json.loads(meta['geometry']) != recipe_for(profile).geometry()
                 or meta.get('transformer_sha256') != transformer_digest(transformer)):
-            raise ValueError('Krea RAW base or cycle28 geometry differs')
+            raise ValueError('Krea RAW base or paired geometry differs')
         with torch.random.fork_rng(devices=[]):
-            route = KreaBranches(transformer)
+            route = KreaBranches(transformer, profile)
         if json.loads(meta['targets']) != route.names:
             raise ValueError('Krea RAW target layout differs')
         expected = route.state_dict()
@@ -128,8 +162,8 @@ class Attachment:
 
 
 def save_raw(attachment, path, base_digest):
-    from particle_sliders import anima_v2 as recipe
     route = attachment.route
-    meta = dict(format=FORMAT, model=MODEL_ID, geometry=json.dumps(recipe.geometry(), sort_keys=True),
+    recipe = recipe_for(route.profile)
+    meta = dict(format=FORMATS[route.profile], model=MODEL_ID, geometry=json.dumps(recipe.geometry(), sort_keys=True),
                 targets=json.dumps(route.names), transformer_sha256=base_digest)
     save_file({k: v.detach().cpu().contiguous() for k, v in route.state_dict().items()}, str(path), metadata=meta)

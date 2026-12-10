@@ -25,6 +25,7 @@ from peft import LoraConfig, get_peft_model, get_peft_model_state_dict
 from PIL import Image, ImageDraw
 
 from krea2.checkpoints import verified_checkpoint
+from krea2.paired import PAIRED_PROFILES
 from krea2.grounding import check_token_budget, validate_grounding
 from krea2.live import load_krea2_bbox_pipeline
 
@@ -113,12 +114,12 @@ class CudaUNI:
                 args.load_te_lora = str(selected.parent)
             from krea2.merged_lora import load_model
             self.model = load_model(self.pipe.transformer, args.load_te_lora)
-        elif runtime_profile == 'supported' and getattr(args, 'training_profile', None) == 'anima-2b-v2':
+        elif runtime_profile == 'supported' and getattr(args, 'training_profile', None) in PAIRED_PROFILES:
             from .paired import Attachment, KreaBranches
             self.model = self.pipe.transformer
             with torch.random.fork_rng(devices=[]):
                 torch.random.default_generator.manual_seed(args.seed)
-                Attachment(self.model, KreaBranches(self.model))
+                Attachment(self.model, KreaBranches(self.model, args.training_profile))
         else:
             self.model = get_peft_model(self.pipe.transformer, LoraConfig(
                 r=args.rank, lora_alpha=args.rank,
@@ -336,8 +337,8 @@ def validate_args(args):
     validate_native_card(args)
     from .learning_rates import recipe_overrides
     recipe_overrides(lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
-    if getattr(args, 'training_profile', None) == 'anima-2b-v2' and (args.rank != 16 or args.gan_preset != 'unified_v17'):
-        raise ValueError('anima-2b-v2 requires rank 16 and preset unified_v17')
+    if getattr(args, 'training_profile', None) in PAIRED_PROFILES and (args.rank != 16 or args.gan_preset != 'unified_v17'):
+        raise ValueError(args.training_profile + ' requires rank 16 and preset unified_v17')
     if args.resume and args.load_te_lora:
         raise ValueError('--resume and --load_te_lora are mutually exclusive')
     if (args.steps < 1 or args.cache_seeds < 1 or args.save_every < 1 or args.rank < 1 or
@@ -388,9 +389,10 @@ def run_contract(args, prompts):
                   ('torch', 'diffusers', 'transformers', 'peft', 'safetensors', 'particle-sliders-core')},
         particlegan=importlib.metadata.version('particlegan'), source_sha256={p.name: file_digest(p) for p in
             sorted(Path(__file__).parent.glob('*.py'))}, objective='g_adv;d_adv+public_penalty', particles=None)
-    if getattr(args, 'training_profile', None) == 'anima-2b-v2':
-        from particle_sliders.anima_v2 import PROFILE, geometry
-        contract.update(training_profile=PROFILE, particles=[256, 4], geometry=geometry())
+    if getattr(args, 'training_profile', None) in PAIRED_PROFILES:
+        from .paired import recipe_for
+        recipe = recipe_for(args.training_profile)
+        contract.update(training_profile=recipe.PROFILE, particles=[256, 4], geometry=recipe.geometry())
     return contract
 
 

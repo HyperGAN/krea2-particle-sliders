@@ -66,7 +66,7 @@ shorter than the checkpoint interval. Earlier runs still use their recorded
 first-checkpoint preview. Resume source identity is exact. Use the source
 commit in the original run manifest when continuing an earlier cohort.
 
-Live inference loads the new cycle28 RAW file or an existing PEFT adapter. Use an empty output
+Live inference loads a joint2 RAW file, an archived cycle28 RAW file or an existing PEFT adapter. Use an empty output
 directory. New GAN checkpoints validate their model identity and artifact hashes;
 historical PEFT folders are explicitly recorded as unverified training provenance:
 

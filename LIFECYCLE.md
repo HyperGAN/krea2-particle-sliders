@@ -10,7 +10,7 @@ this documentation does not bundle them or make old packets compatible.
 
 # Krea2 common lifecycle
 
-Fresh `krea2` sessions train the shared cycle28 bank and native Q/K/V/O branches on matched target/neutral velocity fields using the paired critic. The native turbo sampler uses eight steps, CFG 0 and mu 1.15. Use the recorded configuration and source pin when reopening archived session packets. The separate HNDL build uses its recorded PEFT profile and source pin.
+Fresh `krea2` sessions train the joint2 winner (`particle-joint2-r16-v1`: shared-net rank-16 Q/K/V/O branches, one shared width-384 mixing net and the shared 256 × 4 bank) on matched target/neutral velocity fields using the joint2 comparator critic. `training_profile='anima-2b-v2'` reopens archived cycle28 sessions. The native turbo sampler uses eight steps, CFG 0 and mu 1.15. Use the recorded configuration and source pin when reopening archived session packets. The separate HNDL build uses its recorded PEFT profile and source pin.
 
 New ParticleGAN sessions explicitly set `ema_decay=None` and use RAW weights
 for training, evaluation, export and inference. Do not maintain or compare EMA

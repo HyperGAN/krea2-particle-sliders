@@ -56,7 +56,7 @@ def test_help_names_product_and_shared_game():
     assert "--dummy" in text
     assert "ConditionalParticleGAN" in text
     assert "0.17.0" in text
-    assert "cycle28 particle bank" in text
+    assert "joint2 shared-net particle bank" in text
     infer_proc = _run("infer_krea2.py", ["--help"])
     assert infer_proc.returncode == 0, infer_proc.stderr
     infer_text = infer_proc.stdout

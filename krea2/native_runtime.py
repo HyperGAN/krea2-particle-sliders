@@ -16,7 +16,7 @@ def configuration(native, *, dummy):
     result = dict(dummy=dummy, card={} if dummy else
                   {key: getattr(native.args, key) for key in CARD_FIELDS})
     if hasattr(native.model, '_krea_cycle28'):
-        result['training_profile'] = 'anima-2b-v2'
+        result['training_profile'] = native.model._krea_cycle28.route.profile
     return result
 
 

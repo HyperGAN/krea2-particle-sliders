@@ -55,7 +55,8 @@ def _native_arguments(options):
 
 
 def validate(options, *, runtime_validator=None):
-    if options.get('training_profile', 'anima-2b-v2') not in ('anima-2b-v2', 'legacy-peft'):
+    from .paired import PAIRED_PROFILES, PROFILE
+    if options.get('training_profile', PROFILE) not in (*PAIRED_PROFILES, 'legacy-peft'):
         raise ValueError('unknown Krea training profile')
     if options.get('ema_decay') is not None:
         raise ValueError('Weight EMA is disabled; use ema_decay=None')
@@ -79,8 +80,8 @@ def validate(options, *, runtime_validator=None):
             raise ValueError('Krea2 requires an existing local cache_file')
         _validate_device(options, _native_arguments(options))
     _validate_prompts(options.get('render_prompts'))
-    if options.get('training_profile', 'anima-2b-v2') == 'anima-2b-v2' and options.get('dummy') and options.get('preset', KREA_PRESET) != KREA_PRESET:
-        raise ValueError('anima-2b-v2 requires unified_v17')
+    if options.get('training_profile', PROFILE) in PAIRED_PROFILES and options.get('dummy') and options.get('preset', KREA_PRESET) != KREA_PRESET:
+        raise ValueError(options.get('training_profile', PROFILE) + ' requires unified_v17')
     if options.get('preset', KREA_PRESET) not in TRAINING_PRESETS:
         raise ValueError('unsupported Krea2 PG preset')
     from .learning_rates import recipe_overrides
@@ -101,9 +102,10 @@ def _cache_identity(cache, args):
                     resolution=args.resolution, sample_steps=args.sample_steps,
                     guidance=args.sample_guidance, mu=args.mu, particles=None,
                     objective='g_adv;d_adv+public_penalty')
-    if getattr(args, 'training_profile', None) == 'anima-2b-v2':
-        from particle_sliders.anima_v2 import geometry
-        expected.update(training_profile='anima-2b-v2', particles=[256, 4], geometry=geometry())
+    from .paired import PAIRED_PROFILES, recipe_for
+    if getattr(args, 'training_profile', None) in PAIRED_PROFILES:
+        expected.update(training_profile=args.training_profile, particles=[256, 4],
+                        geometry=recipe_for(args.training_profile).geometry())
     for key, value in expected.items():
         if key not in cache['key'] or cache['key'][key] != value:
             raise ValueError('Krea2 cache differs from native configuration: ' + key)
@@ -135,7 +137,8 @@ def prepare(options, *, native=None, cache=None, before_update=None,
     from .engine import build_game, file_digest
     if options.get('dummy'):
         from .synthetic import staged_fixture
-        native, cache = staged_fixture(profile=options.get('training_profile', 'anima-2b-v2'))
+        from .paired import PROFILE
+        native, cache = staged_fixture(profile=options.get('training_profile', PROFILE))
         checksum = 'deterministic-tiny-Krea2-CPU-fixture-v1'
         identity = {'qualification': 'tiny-native-CPU-only'}
     else:
@@ -182,9 +185,10 @@ def prepare(options, *, native=None, cache=None, before_update=None,
 
 
 def capabilities(options):
+    from .paired import PAIRED_PROFILES, PROFILE
     profile = (_native_arguments(options).training_profile if options.get('native_args')
-               else options.get('training_profile', 'anima-2b-v2'))
-    arm = 'routed_particle_gan' if profile == 'anima-2b-v2' else 'adapter_gan'
+               else options.get('training_profile', PROFILE))
+    arm = 'routed_particle_gan' if profile in PAIRED_PROFILES else 'adapter_gan'
     return Capabilities(arm, render=not options.get('dummy', False),
                         strength_min=None, strength_max=None, render_outputs=('pil',),
                         base_precisions=('float32',) if options.get('dummy') else ('bfloat16',),
