@@ -32,13 +32,8 @@ PROJECTIONS = ('to_q', 'to_k', 'to_v', 'to_out.0')
 
 def recipe_for(profile):
     """The core module of a paired profile: joint2 for fresh runs, anima_v2 for archived RAWs."""
-    if profile == JOINT2:
-        from particle_sliders import joint2 as recipe
-    elif profile == CYCLE28:
-        from particle_sliders import anima_v2 as recipe
-    else:
-        raise ValueError(f'Unknown Krea paired profile {profile!r}')
-    return recipe
+    from particle_sliders.paired_profiles import paired_profile
+    return paired_profile(profile).module
 
 
 def raw_profile(path):
@@ -76,11 +71,12 @@ def transformer_digest(transformer):
 class KreaBranches(nn.Module):
     def __init__(self, transformer, profile=PROFILE):
         super().__init__()
-        recipe = recipe_for(profile)
-        self.profile = profile
-        if profile == JOINT2:
+        from particle_sliders.paired_profiles import paired_profile
+        stamp = paired_profile(profile)
+        self.profile, net = profile, None
+        if stamp.shared_net:
             # One shared width-384 mixing net, registered and saved once here.
-            self.net = recipe.shared_net()
+            self.net = net = stamp.module.shared_net()
         groups = {name: layer for name, layer in transformer.named_modules()
                   if hasattr(layer, 'to_q') and hasattr(layer, 'to_k')}
         if not groups:
@@ -94,12 +90,8 @@ class KreaBranches(nn.Module):
                 if not isinstance(projection, nn.Linear):
                     raise ValueError(f'Expected native linear at {name}.{suffix}')
                 self.names.append(f'{name}.{suffix}')
-                if profile == JOINT2:
-                    branch = recipe.SharedNetBranch(projection.in_features, projection.out_features, self.net)
-                else:
-                    branch = recipe.Cycle28Branch(projection.in_features, projection.out_features)
-                self.branches.append(branch)
-        self.particles = recipe.shared_particles()
+                self.branches.append(stamp.new_branch(projection.in_features, projection.out_features, net))
+        self.particles = stamp.module.shared_particles()
         self.to(device=next(transformer.parameters()).device, dtype=torch.float32)
 
     @contextmanager
