@@ -225,18 +225,13 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
     with torch.random.fork_rng(devices=[native.device.index or 0] if native.device.type == 'cuda' else []):
         torch.manual_seed(seed)
         if rows.paired:
-            from .paired import JOINT2, recipe_for
+            from particle_sliders.paired_profiles import paired_profile
             route = native.model._krea_cycle28.route
-            recipe = recipe_for(route.profile)
-            if route.profile == JOINT2:
-                from particle_sliders.joint2_game import Joint2Game as game_type
-                critic_type = recipe.JointComparatorCritic
-            else:
-                from particle_sliders.anima_v2_game import AnimaV2Game as game_type
-                critic_type = recipe.PairedFormCritic
+            stamp = paired_profile(route.profile)
+            recipe, game_type = stamp.module, stamp.game
             if preset != recipe.PRESET:
                 raise ValueError(f'Krea {route.profile} requires unified_v17')
-            critic = critic_type(rows.response_shape[1], channel_axis=1).to(native.device)
+            critic = stamp.critic(rows.response_shape[1], channel_axis=1).to(native.device)
             adapter.model_identity['initialization'] = recipe.initialize_fresh(
                 route, critic, seed=seed, cohort_id=cache_sha256,
                 source_identity=model_identity, particles=route.particles)
