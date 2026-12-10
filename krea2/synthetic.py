@@ -15,9 +15,9 @@ def staged_native(*, profile="legacy-peft", resolution=32, in_channels=16):
         text_num_attention_heads=2, text_num_key_value_heads=1, text_intermediate_size=32,
         num_layerwise_text_blocks=1, num_refiner_text_blocks=1, axes_dims_rope=(4, 6, 6))
     model.requires_grad_(False)
-    if profile == 'anima-2b-v2':
+    if profile in ('particle-joint2-r16-v1', 'anima-2b-v2'):
         from .paired import KreaBranches, Attachment
-        Attachment(model, KreaBranches(model))
+        Attachment(model, KreaBranches(model, profile))
         model.enable_gradient_checkpointing()
     else:
         model = get_peft_model(model, LoraConfig(r=2, lora_alpha=3,

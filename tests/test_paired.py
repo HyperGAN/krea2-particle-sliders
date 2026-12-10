@@ -1,4 +1,4 @@
-"""Native Krea cycle28 game, FULL and standalone safetensors on real tiny Diffusers modules."""
+"""Native Krea joint2 (and archived cycle28) game, FULL and standalone safetensors on real tiny Diffusers modules."""
 import torch
 import pytest
 
@@ -8,20 +8,27 @@ from krea2.merged_lora import load_model, set_strength
 from krea2.paired import CHECKPOINT_SCHEMA, LEGACY, artifact_profile, load_raw
 from krea2.synthetic import staged_fixture, staged_native
 from krea2.train import build_parser, main, parse_args
-from particle_sliders.anima_v2 import PROFILE, geometry, pair_condition
+from particle_sliders import anima_v2, joint2
+from particle_sliders.joint2 import PROFILE, pair_condition
 
 
-def test_paired_game_and_raw(tmp_path):
+@pytest.mark.parametrize("recipe", [joint2, anima_v2], ids=["joint2", "archived-cycle28"])
+def test_paired_game_and_raw(tmp_path, recipe):
     torch.set_num_threads(1)
-    args = parse_args(['--live'])
-    assert args.training_profile == PROFILE
+    args = parse_args(['--live'] + ([] if recipe is joint2 else ['--training-profile', recipe.PROFILE]))
+    assert args.training_profile == recipe.PROFILE
     n, cache = staged_fixture(profile=args.training_profile)
     n.out, n.args.name = tmp_path, 'fixture'
     g = build_game(n, cache, cache_sha256='native-fixture', model_identity={'kind': 'tiny'}, total_steps=2)
     route = n.model._krea_cycle28.route
     assert g.prior.z is route.particles and g._signature['pg_version'] == '0.17.0'
     assert g.recipe.name == 'unified_v17' and g.response_scale == 1. and g.sigma == .15
-    assert g.backend.metadata()['geometry'] == geometry()
+    assert g.backend.metadata()['geometry'] == recipe.geometry()
+    game_class = "Joint2Game" if recipe is joint2 else "AnimaV2Game"
+    assert type(g).__name__ == game_class and route.profile == recipe.PROFILE
+    if recipe is joint2:
+        assert type(g.critic).__name__ == "JointComparatorCritic"
+        assert {id(branch.net) for branch in route.branches} == {id(route.net)}
     assert len(route.names) == 12
     r = g.rows[0]
     assert torch.equal(g.rows.conditions([0]), pair_condition(r.target, r.neutral))
@@ -34,12 +41,12 @@ def test_paired_game_and_raw(tmp_path):
     loc = n.checkpoint(1, g)
     assert verified_checkpoint(loc)['schema'] == CHECKPOINT_SCHEMA
     raw = loc/'fixture.safetensors'
-    assert artifact_profile(raw) == PROFILE and artifact_profile(loc) == PROFILE
+    assert artifact_profile(raw) == recipe.PROFILE and artifact_profile(loc) == recipe.PROFILE
     state = torch.load(loc/'training_state.pt', weights_only=True, map_location='cpu')
     assert state['completed_steps'] == 1
     ref = cache['edit'][0]
 
-    fresh = staged_native(profile=PROFILE)
+    fresh = staged_native(profile=recipe.PROFILE)
     fresh.model._krea_cycle28.close()
     model = load_model(fresh.model, raw)
     for strength in (-1., 0., .5, 1.):

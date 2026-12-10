@@ -165,7 +165,7 @@ class Krea2Rows:
 
     def conditions(self, indices):
         if self.paired:
-            from particle_sliders.anima_v2 import pair_condition
+            from particle_sliders.joint2 import pair_condition  # the shared packing law of both paired profiles
             sources = [self._address(int(i))[0] for i in indices]
             return pair_condition(*(torch.cat([self._response_field(row[key]) for row in sources])
                                     for key in ('teacher', 'baseline')), channel_axis=1)
@@ -187,9 +187,14 @@ class KreaPairedAdapter(ImageResponseAdapter):
         return single_image_field(super().generated(native))
 
     def metadata(self):
-        from particle_sliders.anima_v2 import geometry
-        return dict(super().metadata(), protocol='krea2-native-paired-image-v2', geometry=geometry(),
-                    particle_bank='shared cycle28', conditioning_features='frozen native [target,neutral]',
+        from .paired import JOINT2, recipe_for
+        profile = self.network.profile
+        if profile == JOINT2:
+            labels = dict(protocol='krea2-native-joint2-image-v1', particle_bank='shared-net joint2')
+        else:
+            labels = dict(protocol='krea2-native-paired-image-v2', particle_bank='shared cycle28')
+        return dict(super().metadata(), **labels, geometry=recipe_for(profile).geometry(),
+                    conditioning_features='frozen native [target,neutral]',
                     text_encoder='frozen precomputed Krea native conditioning')
 
 
@@ -220,13 +225,18 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
     with torch.random.fork_rng(devices=[native.device.index or 0] if native.device.type == 'cuda' else []):
         torch.manual_seed(seed)
         if rows.paired:
-            from particle_sliders import anima_v2 as recipe
-            from particle_sliders.anima_v2_game import AnimaV2Game
-            game_type = AnimaV2Game
-            if preset != recipe.PRESET:
-                raise ValueError('Krea cycle28 requires unified_v17')
+            from .paired import JOINT2, recipe_for
             route = native.model._krea_cycle28.route
-            critic = recipe.PairedFormCritic(rows.response_shape[1], channel_axis=1).to(native.device)
+            recipe = recipe_for(route.profile)
+            if route.profile == JOINT2:
+                from particle_sliders.joint2_game import Joint2Game as game_type
+                critic_type = recipe.JointComparatorCritic
+            else:
+                from particle_sliders.anima_v2_game import AnimaV2Game as game_type
+                critic_type = recipe.PairedFormCritic
+            if preset != recipe.PRESET:
+                raise ValueError(f'Krea {route.profile} requires unified_v17')
+            critic = critic_type(rows.response_shape[1], channel_axis=1).to(native.device)
             adapter.model_identity['initialization'] = recipe.initialize_fresh(
                 route, critic, seed=seed, cohort_id=cache_sha256,
                 source_identity=model_identity, particles=route.particles)

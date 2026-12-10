@@ -4,6 +4,7 @@ from pathlib import Path
 from particle_sliders.inference import InferenceBackend, InferenceBinding, native_identity
 from particle_sliders.lifecycle import Capabilities, UnsupportedOperation
 
+from .paired import PAIRED_PROFILES
 from .native_runtime import CARD_FIELDS, check_request, configuration, observation, own_native, render_callback
 
 PROTOCOL = 'krea2-native-adapter-v2'
@@ -11,7 +12,7 @@ PROTOCOL = 'krea2-native-adapter-v2'
 
 def capabilities(config):
     dummy = config.get('dummy', False)
-    arm = 'routed_particle_gan' if config.get('training_profile') == 'anima-2b-v2' else 'adapter_gan'
+    arm = 'routed_particle_gan' if config.get('training_profile') in PAIRED_PROFILES else 'adapter_gan'
     return Capabilities(arm, render=not dummy, strength_min=None, strength_max=None,
         base_precisions=('float32',) if dummy else ('bfloat16',), render_outputs=('pil',),
         operations=('response', 'render') if not dummy else ('response',),
@@ -24,7 +25,7 @@ def validate(options, spec, *, runtime_validator=None):
     config = spec.configuration
     valid_keys = {'dummy', 'card'}
     if 'training_profile' in config:
-        if config['training_profile'] != 'anima-2b-v2':
+        if config['training_profile'] not in PAIRED_PROFILES:
             raise ValueError('unknown Krea inference profile')
         valid_keys.add('training_profile')
     if (set(config) != valid_keys or type(config['dummy']) is not bool
