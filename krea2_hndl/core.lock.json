@@ -1,6 +1,6 @@
 {
   "schema": "krea2-hypergan-hndl-candidate-v2",
-  "commit": "d19d573645001a4bdffebe933d79911319965d21",
+  "commit": "461117f6e1a7ff63d7c0626e742fda5c24e855df",
   "version": "0.17.0",
   "particlegan": "0.17.0",
   "reference_wheel_sha256": "cf5f6593d63e9841c7ddd49e117e54c54ae9ba5ba34cad1316bfbfccbff87248",
