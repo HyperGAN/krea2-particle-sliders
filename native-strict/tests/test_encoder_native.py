@@ -7,6 +7,8 @@ from krea2_strict.execution import initialization
 from krea2_strict.native import StrictCudaUNI
 
 SNAPSHOT=Path('/mnt/nvme/ai/caches/huggingface/main/hub/models--krea--Krea-2-Raw/snapshots/6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603')
+# Every case reads the pinned local Raw snapshot that only the GPU box stages.
+pytestmark=pytest.mark.skipif(not SNAPSHOT.is_dir(),reason='pinned local Krea-2-Raw snapshot under /mnt/nvme is absent')
 
 
 def packet():
