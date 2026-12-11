@@ -7,7 +7,7 @@ def test_exact_installed_public_base_core_and_candidate_closure():
     actual = verify_sources()
     from krea2_strict import BASE
     assert actual["base_commit"] == BASE
-    assert actual["core"]["commit"] == "0f72a7fdb1364dacead7807a03224cee807d760d"
+    assert actual["core"]["commit"] == "d19d573645001a4bdffebe933d79911319965d21"
     assert not torch.cuda.is_initialized()
 
 
