@@ -36,12 +36,12 @@ def test_canonical_and_candidate_runtime_locks():
     assert default['project']['version'] == '0.3.1'
     assert lock['schema'] == 'krea2-shared-api-v3'
     assert lock['version'] == '0.17.0' and lock['particlegan'] == '0.17.0'
-    assert lock['commit'] == '0f72a7fdb1364dacead7807a03224cee807d760d'
+    assert lock['commit'] == 'd19d573645001a4bdffebe933d79911319965d21'
     assert lock['commit'] in default['project']['dependencies'][0]
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
     assert 'particle_sliders/adaptive_steering.py' in lock['sources']
-    assert '0f72a7fdb1364dacead7807a03224cee807d760d' in candidate['project']['dependencies'][0]
+    assert 'd19d573645001a4bdffebe933d79911319965d21' in candidate['project']['dependencies'][0]
     assert 'hndl==0.10.0' in candidate['project']['dependencies']
     assert any(dep.startswith('hypergan @ git+') for dep in candidate['project']['dependencies'])
 
