@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-pytestmark = pytest.mark.skipif(version("particlegan") != "0.16.0",
-                                reason="archived scoped profile requires its original PG 0.16.0 source closure")
+pytestmark = pytest.mark.skipif(version("particlegan") != "0.17.0",
+                                reason="scoped profile requires its PG 0.17.0 source closure")
 
 
 from krea2.synthetic import staged_native

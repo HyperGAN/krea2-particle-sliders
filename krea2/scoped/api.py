@@ -17,8 +17,7 @@ from particle_sliders.inference import (
     InferenceBackend, InferenceBinding, export_inference, native_identity,
     open_inference as core_open_inference,
 )
-from particle_sliders.engine import ConditionalParticleGAN
-from particlegan.recipes import DEFAULT_RECIPE
+from particle_sliders.engine import DEFAULT_PRESET, ConditionalParticleGAN
 from krea2.image_bindings import ImageResponseAdapter, image_lora_parameters
 from particle_sliders.field_critic import FieldCritic
 from krea2 import lifecycle as original
@@ -341,7 +340,7 @@ def open_training(options, *, mode, cohort_id, owner_factory, owner_admission,
         from krea2.learning_rates import recipe_overrides
         game = ConditionalParticleGAN(backend, rows, critic, particles=None,
             response_domain='continuous_field', response_scale=rows.response_scale,
-            preset=options.get('preset', DEFAULT_RECIPE), batch_size=options.get('batch', 2),
+            preset=options.get('preset', DEFAULT_PRESET), batch_size=options.get('batch', 2),
             seed=options.get('seed', 7), total_steps=options.get('steps', 4), sampling='balanced',
             recipe_overrides=recipe_overrides(lr=options.get('lr'), d_lr_mult=options.get('d_lr_mult')))
         dummy = bool(options.get('dummy'))

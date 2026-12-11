@@ -10,7 +10,17 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _history(*commits):
+    # CI checks out one commit; fetch exactly the recorded commits when absent.
+    missing = [c for c in commits if subprocess.run(['git', 'cat-file', '-e', c + '^{commit}'],
+                                                    cwd=ROOT, capture_output=True).returncode]
+    if missing:
+        subprocess.run(['git', 'fetch', '-q', '--no-tags', '--depth=1', 'origin', *missing],
+                       cwd=ROOT, check=True)
+
+
 def test_original_dependency_only_installer_preserved():
+    _history('afc226f4710db5e4fe9379f22606cd5ccb8ee917', 'f737a5cfbf48a01907125ebc3b5164b1f44291c5')
     original = subprocess.check_output(['git', 'show',
         'afc226f4710db5e4fe9379f22606cd5ccb8ee917:requirements.txt'], cwd=ROOT)
     archived = subprocess.check_output(['git', 'show',
@@ -31,7 +41,7 @@ def test_canonical_and_candidate_runtime_locks():
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
     assert 'particle_sliders/adaptive_steering.py' in lock['sources']
-    assert '317e0c1c1a234db5d440ab3fad97f50b62e0a04b' in candidate['project']['dependencies'][0]
+    assert '0f72a7fdb1364dacead7807a03224cee807d760d' in candidate['project']['dependencies'][0]
     assert 'hndl==0.10.0' in candidate['project']['dependencies']
     assert any(dep.startswith('hypergan @ git+') for dep in candidate['project']['dependencies'])
 
@@ -89,7 +99,18 @@ def test_supported_discovery_keeps_subpackages_and_excludes_candidate(tmp_path):
 
 
 def test_candidate_installer_refuses_existing_product(tmp_path):
-    result = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/install_hndl_candidate.py'),
+    # A fresh virtual environment that still sees this environment's installed product,
+    # whether or not the suite itself runs inside a virtual environment.
+    import sysconfig
+    import venv
+    env = tmp_path / 'venv'
+    venv.create(env, with_pip=False)
+    python = env / 'bin' / 'python'
+    purelib = subprocess.check_output([str(python), '-I', '-c',
+        'import sysconfig; print(sysconfig.get_paths()["purelib"])'], text=True).strip()
+    Path(purelib, 'inherit.pth').write_text(
+        f'import site; site.addsitedir({sysconfig.get_paths()["purelib"]!r})\n')
+    result = subprocess.run([str(python), '-I', str(ROOT / 'scripts/install_hndl_candidate.py'),
                              '--check-only'], cwd=tmp_path, text=True, capture_output=True)
     assert result.returncode == 2
     assert 'already installed' in result.stderr
