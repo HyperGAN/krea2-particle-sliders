@@ -1,7 +1,7 @@
 # Explicit fresh initialization for new Krea2 cohorts
 
 `krea2.scoped` is an opt-in Python API for new cohorts using the original Krea2
-PEFT adapter, FieldCritic and ParticleGAN 0.11.1 game. The existing CLI, common
+PEFT adapter, FieldCritic and ParticleGAN 0.18.0 game. The existing CLI, common
 backend, strict profile, historical HNDL profile and defaults are unchanged.
 Saved adapters, completed searches and published LR guidance keep their original
 identities; this new initialization recipe does not revalidate or reset them.
@@ -42,7 +42,7 @@ statistics retain the original official formulas.
 
 ## Use the exact dependency profile and an admitted owner
 
-Use the repository's current core 0.15.2 / ParticleGAN 0.11.1 source profile and native
+Use the repository's current core 0.18.0 / ParticleGAN 0.18.0 source profile and native
 dependencies. The full existing `validate_shared_runtime()` and original
 capability/PG gates remain active. A newer core or an approximate dependency
 environment is not an automatic substitute. The tested software job installed
