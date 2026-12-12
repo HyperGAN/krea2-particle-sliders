@@ -2,7 +2,7 @@
 
 **Opt-in fresh initialization:** [explicit scoped guide](docs/explicit-fresh-initialization.md). Four new installed-package software cases pass, including exact FULL resume and RAW skip-init. Native loading/rendering through this opt-in API remains unqualified; existing defaults and LR results are unchanged.
 
-> **Current source: core 0.18.0 / ParticleGAN 0.18.0.** See [the runtime and checkpoint guide](LIFECYCLE.md).
+> **Current source: core 0.18.0 / ParticleGAN 0.18.0.** See [the runtime and checkpoint guide](LIFECYCLE.md) and [installation checks for the optional HNDL wheel](docs/modernization.md).
 
 Current [finished-output rate guidance](docs/finished-output-learning-rates.md):
 **Warm Amber G=0.036, RAW32**, best of five saved matched-budget rates on four
