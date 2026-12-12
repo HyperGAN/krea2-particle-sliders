@@ -16,7 +16,7 @@ original source scope; they do not require replaying completed native work.
 
 Use Python3.12 in a fresh environment, actual Torch2.13.0+cu126 and
 TorchVision0.28.0+cu126, then install this subproject with dependencies. Its
-manifest pins base `6bd8b5d088afbf5703c416a9b7de64db890a91ee`, core
+manifest pins base `d49fe7f978b8e0bf883bfecc8b70cfb0f28b67e1`, core
 from the root package, ParticleGAN 0.18.0, Diffusersd5baa4,
 Transformers5.15.0 and PEFT0.20.0. Source/origin/runtime locks must pass before
 model construction. Candidate PG801 and the old fixture profiles are separate
