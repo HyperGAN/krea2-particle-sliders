@@ -1,4 +1,4 @@
-> Current source uses ParticleGAN 0.17.0 and the core 0.17.0 pin (`d19d5736`) in the root package. Earlier readiness records use their original source.
+> Current source uses ParticleGAN 0.18.0 and the core 0.18.0 pin (`e61aea24`) in the root package. Earlier readiness records use their original source.
 
 The current native candidate uses PyTorch 2.13.0+cu126. Earlier readiness and numerical receipts describe the previous wheel set. Check the new candidate on the target GPU before reusing performance, memory or model-output measurements.
 
@@ -16,8 +16,8 @@ original source scope; they do not require replaying completed native work.
 
 Use Python3.12 in a fresh environment, actual Torch2.13.0+cu126 and
 TorchVision0.28.0+cu126, then install this subproject with dependencies. Its
-manifest pins base `065ce06795f98c493a03e9973c7c2c593d9cdccb`, core
-from the root package, ParticleGAN 0.17.0, Diffusersd5baa4,
+manifest pins base `6bd8b5d088afbf5703c416a9b7de64db890a91ee`, core
+from the root package, ParticleGAN 0.18.0, Diffusersd5baa4,
 Transformers5.15.0 and PEFT0.20.0. Source/origin/runtime locks must pass before
 model construction. Candidate PG801 and the old fixture profiles are separate
 environments, not interchangeable dependency substitutions.
