@@ -85,6 +85,23 @@ def test_canonical_admission_checks_data_and_official_pg(monkeypatch):
         validate_shared_runtime()
 
 
+@pytest.mark.parametrize('validator', ['validate_shared_runtime', 'validate_scoped_runtime'])
+def test_installed_pg_policy_bytes_must_match_the_release_receipt(monkeypatch, validator):
+    import particlegan
+    from krea2 import shared
+
+    policy = Path(particlegan.__file__).with_name('policy.py').resolve()
+    original = Path.read_bytes
+
+    def drifted(path):
+        data = original(path)
+        return data + b'\n# source drift\n' if path == policy else data
+
+    monkeypatch.setattr(Path, 'read_bytes', drifted)
+    with pytest.raises(RuntimeError, match='ParticleGAN sources differ'):
+        getattr(shared, validator)()
+
+
 def test_supported_discovery_keeps_subpackages_and_excludes_candidate(tmp_path):
     from setuptools import find_namespace_packages
     config = tomllib.loads((ROOT / 'pyproject.toml').read_text())['tool']['setuptools']['packages']['find']

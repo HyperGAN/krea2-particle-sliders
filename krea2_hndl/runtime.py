@@ -19,10 +19,8 @@ def validate_runtime():
               if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc', '.pyo')}
     if actual != lock['sources']:
         raise RuntimeError('shared source differs from the exact Krea2 HNDL candidate lock')
-    # Delegate official PG byte/profile admission to the verified shared API.
-    # A version match alone is insufficient; this host-only probe constructs no model.
-    from particle_sliders.engine import validate_engine_domain
-    pg = validate_engine_domain((1, 1, 1, 1, 1), response_domain='continuous_field')
+    from krea2.shared import verified_engine_domain
+    pg = verified_engine_domain(root, lock['particlegan'])
     from krea2_hndl.fibo_hndl import verified_builder
     _, identity = verified_builder()
     return dict(core_commit=lock['commit'], core_version=lock['version'],
