@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"guidance {TURBO_GUIDANCE:g}, mu={TURBO_MU:g}. "
             "VAE and text encoder come from krea/Krea-2-Raw. "
             "The live game is particle_sliders.engine.ConditionalParticleGAN "
-            "using ParticleGAN 0.17.0 with the joint2 shared-net particle bank and joint2 comparator critic. "
+            "using ParticleGAN 0.18.0 with the joint2 shared-net particle bank and joint2 comparator critic. "
             "--dummy never downloads Hub weights."
         )
     )

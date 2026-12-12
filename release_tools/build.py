@@ -183,7 +183,7 @@ six paired captions, two cached trajectory seeds per pair, and preservation weig
 every fifth update. The base and text encoder stayed frozen. Source, configurations,
 validation and reproduction belong to [krea2-particle-sliders]({GITHUB}), following
 the release layout of [anima-particle-sliders](https://github.com/HyperGAN/anima-particle-sliders).
-The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` stamp did not execute a GAN update. Fresh source jobs use the joint2 shared-net bank, joint2 comparator critic and the stock `unified_v17` recipe on ParticleGAN 0.17.0. Historical releases retain their original provenance. See FORMULATION.md and REPRODUCE.md; CPU tests do not qualify full model GPU rendering or image quality.
+The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` stamp did not execute a GAN update. Fresh source jobs use the joint2 shared-net bank, joint2 comparator critic and the stock `unified_v20` recipe on ParticleGAN 0.18.0. Historical releases retain their original provenance. See FORMULATION.md and REPRODUCE.md; CPU tests do not qualify full model GPU rendering or image quality.
 
 The GitHub repository does not ship slider weights or logs. Download weights from this Hub release.
 [Reproduction]({GITHUB}/blob/main/REPRODUCE.md) · [Training formulation]({GITHUB}/blob/main/docs/final-boss.md) ·

@@ -19,7 +19,7 @@ from test_engine_product import fixture, equal
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=('full', 'split', 'resume'))
-    parser.add_argument('preset', choices=('bispf', 'bispf_optimized', 'unified_v17'))
+    parser.add_argument('preset', choices=('bispf', 'bispf_optimized', 'unified_v20'))
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

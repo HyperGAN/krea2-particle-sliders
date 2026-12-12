@@ -75,7 +75,7 @@ def equal(a, b):
         assert a == b
 
 
-@pytest.mark.parametrize('preset', ['bispf', 'bispf_optimized', 'unified_v17'])
+@pytest.mark.parametrize('preset', ['bispf', 'bispf_optimized', 'unified_v20'])
 def test_native_shared_gan_updates_and_exact_resume(preset, tmp_path):
     native, cache, full = fixture(preset)
     base = {n: p.detach().clone() for n, p in native.model.named_parameters() if not p.requires_grad}
@@ -89,7 +89,7 @@ def test_native_shared_gan_updates_and_exact_resume(preset, tmp_path):
     from importlib.metadata import version
     assert full.backend.metadata()['diffusers_version'] == version('diffusers')
     assert full._signature['generator_arm'] == 'adapter_gan'
-    assert full._signature['pg_version'] == '0.17.0'
+    assert full._signature['pg_version'] == '0.18.0'
     assert full._signature['objective'] == 'g_adv+public_prior;d_adv+public_penalty'
     for _ in range(5):
         stats = full.step()

@@ -5,7 +5,7 @@ Krea2's live updates. They must not be used as proof of a GAN training path.
 """
 from importlib.metadata import version
 
-KREA_PRESET = "unified_v17"
+KREA_PRESET = "unified_v20"
 
 TRAINING_PRESETS = (KREA_PRESET, "bispf", "bispf_optimized")
 

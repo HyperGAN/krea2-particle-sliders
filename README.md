@@ -2,7 +2,7 @@
 
 **Opt-in fresh initialization:** [explicit scoped guide](docs/explicit-fresh-initialization.md). Four new installed-package software cases pass, including exact FULL resume and RAW skip-init. Native loading/rendering through this opt-in API remains unqualified; existing defaults and LR results are unchanged.
 
-> **Current source: core 0.16.0 / ParticleGAN 0.16.0.** See [the runtime and checkpoint guide](LIFECYCLE.md).
+> **Current source: core 0.18.0 / ParticleGAN 0.18.0.** See [the runtime and checkpoint guide](LIFECYCLE.md).
 
 Current [finished-output rate guidance](docs/finished-output-learning-rates.md):
 **Warm Amber G=0.036, RAW32**, best of five saved matched-budget rates on four
@@ -415,7 +415,7 @@ six paired captions, two cached trajectory seeds per pair, and preservation weig
 every fifth update. The base and text encoder stayed frozen. Source, configurations,
 validation and reproduction belong to [krea2-particle-sliders](https://github.com/HyperGAN/krea2-particle-sliders), following
 the release layout of [anima-particle-sliders](https://github.com/HyperGAN/anima-particle-sliders).
-The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. Fresh live training uses the joint2 winner (`particle-joint2-r16-v1`: shared-net rank-16 generator with one width-384 mixing net, and the joint2 comparator critic) through stock ParticleGAN 0.17.0, preset `unified_v17`, sigma 0.15, and RAW weights; archived cycle28 runs still load. Krea uses matched frozen positive and neutral spatial velocities. Resume and inference select the recipe from the saved run or adapter. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
+The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. Fresh live training uses the joint2 winner (`particle-joint2-r16-v1`: shared-net rank-16 generator with one width-384 mixing net, and the joint2 comparator critic) through stock ParticleGAN 0.18.0, preset `unified_v20`, sigma 0.15, and RAW weights; archived cycle28 runs still load. Krea uses matched frozen positive and neutral spatial velocities. Resume and inference select the recipe from the saved run or adapter. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
 
 A pretrained Krea2 turbo-bbox smoke run completed two paired updates at 128 × 128 on a single RTX A6000. It attached 22,156,800 trainable parameters across 128 attention projections and one shared particle bank. The second update resumed from FULL. Standalone RAW reproduced the native OFF and ON responses on the edited training row, and the frozen transformer digest matched after reload. Held-out visual quality remains unmeasured. [Pretrained run, losses and weight hashes](evidence/anima-v2-pretrained-krea2-smoke.json).
 
