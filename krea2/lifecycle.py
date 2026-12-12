@@ -81,7 +81,7 @@ def validate(options, *, runtime_validator=None):
         _validate_device(options, _native_arguments(options))
     _validate_prompts(options.get('render_prompts'))
     if options.get('training_profile', PROFILE) in PAIRED_PROFILES and options.get('dummy') and options.get('preset', KREA_PRESET) != KREA_PRESET:
-        raise ValueError(options.get('training_profile', PROFILE) + ' requires unified_v17')
+        raise ValueError(options.get('training_profile', PROFILE) + ' requires unified_v20')
     if options.get('preset', KREA_PRESET) not in TRAINING_PRESETS:
         raise ValueError('unsupported Krea2 PG preset')
     from .learning_rates import recipe_overrides

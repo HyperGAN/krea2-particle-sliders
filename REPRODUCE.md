@@ -20,7 +20,7 @@ python scripts/infer_krea2.py --help
 ```
 
 The exact installed API is `particle_sliders.engine.ConditionalParticleGAN`, from
-`subdirectory=packages/particle-sliders-core`, using ParticleGAN 0.17.0 and the shared `AnimaV2Game` recipe identity.
+`subdirectory=packages/particle-sliders-core`, using ParticleGAN 0.18.0 and the shared `AnimaV2Game` recipe identity.
 The diagnostic downloads no weights and trains no Krea2 slider. Tests execute
 both public presets through actual tiny Krea2 models on CPU.
 

@@ -230,7 +230,7 @@ def build_game(native, cache, *, cache_sha256, model_identity, total_steps, seed
             stamp = paired_profile(route.profile)
             recipe, game_type = stamp.module, stamp.game
             if preset != recipe.PRESET:
-                raise ValueError(f'Krea {route.profile} requires unified_v17')
+                raise ValueError(f'Krea {route.profile} requires unified_v20')
             critic = stamp.critic(rows.response_shape[1], channel_axis=1).to(native.device)
             adapter.model_identity['initialization'] = recipe.initialize_fresh(
                 route, critic, seed=seed, cohort_id=cache_sha256,
