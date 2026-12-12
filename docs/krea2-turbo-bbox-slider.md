@@ -62,9 +62,9 @@ pytest -q
 
 ## Shared formulation
 
-Live training executes `particle_sliders.engine.ConditionalParticleGAN` from the pinned
-`particle-sliders-core` package and ParticleGAN 0.11.1. This adapter GAN
-uses actual native spatial responses and PEFT leaves, with no routed particle bank.
+Fresh live training uses `particle-joint2-r16-v1` on core 0.18.0 and
+ParticleGAN 0.18.0 with `unified_v20`. The explicit legacy PEFT profile
+uses native spatial responses and PEFT leaves without a routed particle bank.
 The historical `winning_formulation()` / `particle-gmix-1600-v2` stamp did not
 execute the old live MSE loop as a GAN. See [FORMULATION.md](../FORMULATION.md). Hub id, Comfy node, turbo
 sample numbers, and prompt cards stay in this repo.

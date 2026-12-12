@@ -15,6 +15,7 @@ from safetensors.torch import save_file
 import torch
 from torch import nn
 
+from particle_sliders.paired_profiles import paired_profile
 from particle_sliders.routed_mixer import Mixer
 from .defaults import MODEL_ID
 
@@ -32,7 +33,6 @@ PROJECTIONS = ('to_q', 'to_k', 'to_v', 'to_out.0')
 
 def recipe_for(profile):
     """The core module of a paired profile: joint2 for fresh runs, anima_v2 for archived RAWs."""
-    from particle_sliders.paired_profiles import paired_profile
     return paired_profile(profile).module
 
 
@@ -71,7 +71,6 @@ def transformer_digest(transformer):
 class KreaBranches(nn.Module):
     def __init__(self, transformer, profile=PROFILE):
         super().__init__()
-        from particle_sliders.paired_profiles import paired_profile
         stamp = paired_profile(profile)
         self.profile, net = profile, None
         if stamp.shared_net:
@@ -111,7 +110,8 @@ def load_raw(transformer, path):
         meta = f.metadata() or {}
         profile = PROFILE_OF_FORMAT.get(meta.get('format'))
         if (profile is None or meta.get('model') != MODEL_ID
-                or json.loads(meta['geometry']) != recipe_for(profile).geometry()
+                or not paired_profile(profile).matches_raw_geometry(json.loads(meta['geometry']),
+                                                                    pg_version=meta.get('pg_version', ...))
                 or meta.get('transformer_sha256') != transformer_digest(transformer)):
             raise ValueError('Krea RAW base or paired geometry differs')
         with torch.random.fork_rng(devices=[]):
