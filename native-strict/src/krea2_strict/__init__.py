@@ -2,5 +2,5 @@
 BACKEND_NAME = "krea2-native-strict"
 COHORT = "krea2-native-engine-bf16-math-v1"
 EXECUTION = "krea2-native-bf16-math-sdpa-strict-v1"
-BASE = "d49fe7f978b8e0bf883bfecc8b70cfb0f28b67e1"
-CORE = "e61aea24da8bbc427b04c779f0d628afd45303ed"
+BASE = "fc64421834b3dad41c95c58198f28466e30da296"
+CORE = "9700a8efb031fb0f52380578ab9a4ec8e9c1393a"
