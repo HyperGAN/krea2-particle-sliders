@@ -1,4 +1,4 @@
-"""Regenerate/check the active canonical lock from an exact Git-verified core wheel."""
+"""Regenerate/check the standard and scoped locks from an exact Git-verified core wheel."""
 import argparse
 import ast
 from email.parser import Parser
@@ -77,13 +77,14 @@ def main():
         reference_wheel_sha256=hashlib.sha256(args.core_wheel.read_bytes()).hexdigest(),
         sources=sources, hash_policy='all package files recursively; no compiled caches',
         qualification='bounded CPU product integration; native/GPU quality unqualified')
-    destination = root / 'krea2/shared.lock.json'
     text = json.dumps(lock, indent=2) + '\n'
-    if args.check:
-        if destination.read_text() != text:
-            parser.error('active lock differs from the exact Git-verified wheel closure')
-    else:
-        destination.write_text(text)
+    for name in ('krea2/shared.lock.json', 'krea2/scoped/shared.lock.json'):
+        destination = root / name
+        if args.check:
+            if destination.read_text() != text:
+                parser.error(f'{name} differs from the exact Git-verified wheel closure')
+        else:
+            destination.write_text(text)
     print(json.dumps(dict(commit=commit, files=len(sources), checked=args.check,
                           reference_wheel_sha256=lock['reference_wheel_sha256'])))
 

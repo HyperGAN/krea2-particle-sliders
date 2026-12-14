@@ -32,13 +32,13 @@ def verified_builder():
         from hypergan.hndl_networks import build_network
     except ModuleNotFoundError as exc:
         raise ImportError('Fibo HNDL requires the pinned HNDL and HyperGAN builder dependencies') from exc
-    if version('hndl') != '0.10.0':
-        raise ValueError('Fibo HNDL requires hndl==0.10.0')
-    expected = json.loads((ROOT / 'fibo_hndl_010_sources.json').read_text())
+    if version('hndl') != '0.19.1':
+        raise ValueError('Fibo HNDL requires hndl==0.19.1')
+    expected = json.loads((ROOT / 'fibo_hndl_sources.json').read_text())
     if (expected['schema'], expected['profile'], expected['hndl_version'],
             expected['hypergan_commit'], expected['particlegan_version']) != (
-            'particle-sliders-hypergan-hndl-profile-v2', PROFILE, '0.10.0',
-            'ea6e227fbe63b26b0129390d2589ea6ab1316ee7', '0.18.0'):
+            'particle-sliders-hypergan-hndl-profile-v2', PROFILE, '0.19.1',
+            '872f00cf5535280c3eb54c18cd1ba1f2b01f1922', '0.18.1'):
         raise ValueError('Fibo HNDL profile manifest contradicts the binding')
     hndl_root = Path(hndl.__file__).parent
     actual = {str(p.relative_to(hndl_root)): _sha(p) for p in hndl_root.rglob('*.py')}
@@ -51,10 +51,10 @@ def verified_builder():
         raise ValueError('Fibo requires the exact clean HyperGAN develop build provenance')
     if any(_sha(hypergan_root / name) != digest for name, digest in expected['hypergan'].items()):
         raise ValueError('Fibo HyperGAN builder closure differs from the reviewed runtime')
-    identity = dict(profile=PROFILE, hndl_version='0.10.0',
-        hypergan_commit='ea6e227fbe63b26b0129390d2589ea6ab1316ee7',
+    identity = dict(profile=PROFILE, hndl_version='0.19.1',
+        hypergan_commit='872f00cf5535280c3eb54c18cd1ba1f2b01f1922',
         hypergan_build_provenance_sha256=_sha(provenance),
-        runtime_sources_sha256=_sha(ROOT / 'fibo_hndl_010_sources.json'),
+        runtime_sources_sha256=_sha(ROOT / 'fibo_hndl_sources.json'),
         projection_sha256=_sha(ROOT / 'fibo_projection.hndl'),
         critic_sha256=_sha(ROOT / 'fibo_critic.hndl'))
     return build_network, identity

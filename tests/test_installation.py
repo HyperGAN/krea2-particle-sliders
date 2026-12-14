@@ -35,15 +35,26 @@ def test_canonical_and_candidate_runtime_locks():
     candidate = tomllib.loads((ROOT / 'profiles/hypergan-hndl/pyproject.toml').read_text())
     assert default['project']['version'] == '0.3.1'
     assert lock['schema'] == 'krea2-shared-api-v3'
-    assert lock['version'] == '0.18.0' and lock['particlegan'] == '0.18.0'
-    assert lock['commit'] == '9700a8efb031fb0f52380578ab9a4ec8e9c1393a'
-    assert lock['commit'] in default['project']['dependencies'][0]
+    assert lock['version'] == '0.18.1' and lock['particlegan'] == '0.18.1'
+    assert lock['commit'] == '9e3a89867cf98109c0cc8e8ef7800449697bfdd9'
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
     assert 'particle_sliders/adaptive_steering.py' in lock['sources']
-    assert '9700a8efb031fb0f52380578ab9a4ec8e9c1393a' in candidate['project']['dependencies'][0]
-    assert 'hndl==0.10.0' in candidate['project']['dependencies']
-    assert any(dep.startswith('hypergan @ git+') for dep in candidate['project']['dependencies'])
+    scoped = json.loads((ROOT / 'krea2/scoped/shared.lock.json').read_text())
+    assert scoped == lock
+    candidate_lock = json.loads((ROOT / 'krea2_hndl/core.lock.json').read_text())
+    for key in ('commit', 'version', 'particlegan', 'reference_wheel_sha256', 'sources'):
+        assert candidate_lock[key] == lock[key]
+    for project in (default, candidate):
+        dependencies = project['project']['dependencies']
+        assert lock['commit'] in dependencies[0]
+        assert f"particlegan=={lock['particlegan']}" in dependencies
+    builder = json.loads((ROOT / 'krea2_hndl/fibo_hndl_sources.json').read_text())
+    assert builder['particlegan_version'] == lock['particlegan']
+    assert builder['hndl_version'] == '0.19.1'
+    dependencies = candidate['project']['dependencies']
+    assert f"hndl=={builder['hndl_version']}" in dependencies
+    assert f"hypergan @ git+{builder['hypergan_repository']}.git@{builder['hypergan_commit']}" in dependencies
 
 
 def test_inspection_checks_installed_distribution(tmp_path):
@@ -51,8 +62,8 @@ def test_inspection_checks_installed_distribution(tmp_path):
         cwd=tmp_path, text=True, capture_output=True, check=True)
     report = json.loads(result.stdout)
     assert report['status'] == 'passed'
-    assert report['shared']['version'] == '0.18.0'
-    assert report['shared']['particlegan'] == '0.18.0'
+    assert report['shared']['version'] == '0.18.1'
+    assert report['shared']['particlegan'] == '0.18.1'
     assert report['cuda_initialized'] is False
     origin = Path(report['origins']['krea2']).resolve()
     if report['installation']['editable']:
