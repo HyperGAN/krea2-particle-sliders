@@ -18,6 +18,7 @@ from torch import nn
 from particle_sliders.paired_profiles import paired_profile
 from particle_sliders.routed_mixer import Mixer
 from .defaults import MODEL_ID
+from .tensor_digest import update_tensor
 
 JOINT2 = 'particle-joint2-r16-v1'
 CYCLE28 = 'anima-2b-v2'
@@ -64,7 +65,7 @@ def transformer_digest(transformer):
     h = hashlib.sha256()
     for name, value in transformer.state_dict().items():
         h.update(f'{name}:{tuple(value.shape)}:{value.dtype}'.encode())
-        h.update(value.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes())
+        update_tensor(h, value)
     return h.hexdigest()
 
 
