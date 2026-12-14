@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = {file = "LICENSE"}
 dependencies = [
-  "krea2-particle-sliders @ git+https://github.com/HyperGAN/krea2-particle-sliders.git@e16abd62f98ff54764517055d86490b996abeb6c",
+  "krea2-particle-sliders @ git+https://github.com/HyperGAN/krea2-particle-sliders.git@f3334ab5e3612b999f85a89bf60673377423a6a8",
   "diffusers @ git+https://github.com/huggingface/diffusers.git@d5baa4fb548294f47dbca49890abd4b291204c60",
   "torch==2.13.0", "torchvision==0.28.0", "transformers==5.15.0",
   "peft==0.20.0", "accelerate==1.15.0", "safetensors==0.8.0",

@@ -1,12 +1,12 @@
 {
-  "base_commit": "e16abd62f98ff54764517055d86490b996abeb6c",
+  "base_commit": "f3334ab5e3612b999f85a89bf60673377423a6a8",
   "base_sources": {
     "__init__.py": "e177c4977e146c23bee342779199095bbc7d1b7a63f1448dd0393340f419cc47",
     "adaptive/__init__.py": "4c6c18d8f7154eb967ad60c0ff7dc301922f825cf13f300f8903081f55481fda",
     "attention.py": "1a350b22039204cdd9d8dec856cb22df58fa8daa45ab6a19b9c7f9720700bc89",
     "card.py": "18d7c688754030b1e09b4719f4a320f5f00497ef27282213dea162a315e82125",
     "checkpoints.py": "90c58ac9bb38ef68c7acfdc6186c75023f7fd1f297714ada9e65f1e3e7ce4de4",
-    "cuda_train.py": "8ddc30e88ceb386743c2d4d9b4b4bdea2d03c19e5a4932de57d1fe4eb220d754",
+    "cuda_train.py": "e48dcda22af9d49e2d5f8b51bbacc96225817fe2658b9125602cd94f125a7a54",
     "defaults.py": "dd9d16cf5760a1dbed92ac78ab1320ddda8f6699f53a1d9b347b7fc95851a322",
     "dummy.py": "0efe4db04652271f8942ad84d21e64c2a091759700a856388fb7148666bd222d",
     "engine.py": "8ff30a67c5850f3a0e70d0eab2081df49dd635a52609880161540d1d96f044bb",
@@ -20,7 +20,7 @@
     "merged_lora.py": "e89bf234f3939d03d2866ac0b70de2bf90e807d1dda426ac3ed46154d2e31f77",
     "native_inference.py": "b5ad9757708bcc0afbfead4a5866e6ac4b106b62048f108394c142258731bff6",
     "native_runtime.py": "50ae7b8e354c846ac81e3898ae384ad12f09020d8d9e00bbe18afb28bd3c7980",
-    "paired.py": "a627f0e6ed049ac0359d920af85d7f70b286f6f4cfaaac44399d781e68e737d4",
+    "paired.py": "0517e30ba490983acac007695db32a6780e9864cd424acb2b186934b1f4ff412",
     "prompts.py": "26433987ad4ba1a947d67e22892e31e96d79f1a7e67e5dfd4e9df5d5f64a6de8",
     "samples.py": "accfe47ca2aa75fd382701eb7988a80f2885b327b4e66864e9f4e477ab7ba3e6",
     "scheduled_render.py": "c78c5b1f133dba32c5654e5766910d9ddf2a1c3328f248bc8e32717716ffd5f7",
@@ -32,12 +32,13 @@
     "shared.lock.json": "a70fc4aa2487b2fddeb54113859a6183464e83b67830ff9c64fb56dd3e67871c",
     "shared.py": "c709e95c1f96b8859c50a1a056624101cbbfe2d6ba634a10e22ec7a592bf31eb",
     "synthetic.py": "4cf0117626d842f2eecb908daeaa591e576b5c1736926a93737faec7e09ad91f",
+    "tensor_digest.py": "b1f922743ab73d67807bf2ccd028f8bb62aa80f9822c50b17255790426aa19a0",
     "train.py": "6e0c34eb07ce94f7817c837ff6b310794d524019b1efa819888022b7ede642cf",
     "uni.py": "3852a98144b1c25e60ba2d746e3221563ddc3dcb9cca002eb13153fb15f59663"
   },
   "core_commit": "9e3a89867cf98109c0cc8e8ef7800449697bfdd9",
   "product_sources": {
-    "__init__.py": "92deb13f121a5597839a1d064703c73a1b8eea42ad8178e40a158b50ca1fc09f",
+    "__init__.py": "5affc485141dc46af9bd885ffc745bb921e96393c0e4e1abea7867665aa7a267",
     "__main__.py": "6f7c9e7bd53028643bad05a99de6a6c10191907427d083a9e21cb8e04e7ebb2b",
     "assets.json": "dbcaee29caf0e8c0e4f98efa3a5d6b8dec71513dc61a3fe942112bbe9120cf57",
     "assets.py": "20740f169350ae77bf9ff3a5f7b1f5941d6ec9fb646f09568c5ea74122168534",
