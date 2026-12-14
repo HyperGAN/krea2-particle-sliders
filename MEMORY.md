@@ -66,3 +66,25 @@ This profile's text-state allowance is **75,497,472 bytes** (0.070 GiB): bounded
 - Optimizer facts: the archived ParticleGAN release `recipes.py` (`bcap`/`bispf_optimized`, lines1435–1451), `optim/dualnorm.py` momentum/state branch, and `optim/direction_blend.py` FP64 normals. These are part of the dependency selected by the repository's existing core lock; their source facts are recorded in the combined calculation report.
 
 Documentation was calculated from source and published metadata on 2026-11-14. No model construction, import of Torch/Diffusers, forward pass, benchmark, sampling, training or new GPU work was performed.
+
+## Measured small training and RAW playback
+
+The [local trial records](docs/local-image-boxes.json) cover one 256×256
+Joint2 edit pair, the preserve trajectories, a saved slider, and three held-out
+prompts at eight steps each. Each prompt was rendered at zero and active
+strength with the reloaded adapter, then once with the adapter removed.
+The unloaded and zero images matched byte for byte.
+
+| Run | A6000 host quota | PyTorch cap | First update | Export through end of playback | Total |
+|---|---|---|---:|---:|---:|
+| 02, 16 updates | 2 CPUs, 14 GiB | 35 GiB | 127.5 s | 105.1 s | 333.9 s |
+| 03, 16 updates | 2 CPUs, 6 GiB | 34 GiB | 168.6 s | 80.9 s | 349.8 s |
+| 04, 32 updates | 1 CPU, 4 GiB | 33 GiB | 104.0 s | 66.9 s | 376.9 s |
+
+Run 03 dropped the text encoder after encoding all prompts and avoided an
+extra host copy during hashing. All 1,289 serialized tensors, metadata and
+nine pixel hashes agreed with 02. The RAW file can order metadata differently.
+Reopening took 45.9 s versus 70.9 s. Loading time varied across these runs.
+Run 04 used a different learning rate. Color fell by 3.93% on average,
+below the 5% screen. These limits apply only to this experiment. They do
+not establish the memory needed for larger renders or longer training.
