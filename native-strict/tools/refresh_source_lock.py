@@ -6,7 +6,8 @@ import subprocess
 from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = run_path(str(ROOT / "src/krea2_strict/__init__.py"))["BASE"]
+pins = run_path(str(ROOT / "src/krea2_strict/__init__.py"))
+BASE, CORE = pins["BASE"], pins["CORE"]
 
 
 def sha(data):
@@ -22,7 +23,7 @@ def main():
     own = {str(p.relative_to(root)): sha(p.read_bytes()) for p in root.rglob("*")
            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc" and p.name != "source-lock.json"}
     lock = dict(schema="krea2-strict-native-source-lock-v1", base_commit=BASE,
-                core_commit="9700a8efb031fb0f52380578ab9a4ec8e9c1393a", base_sources=base, product_sources=own)
+                core_commit=CORE, base_sources=base, product_sources=own)
     (root / "source-lock.json").write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n")
     print(json.dumps(dict(base_files=len(base), product_files=len(own))))
 
