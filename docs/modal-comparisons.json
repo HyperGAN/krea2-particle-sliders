@@ -1,0 +1,338 @@
+{
+  "model": "krea-2",
+  "trials": [
+    {
+      "box": {
+        "gpu": "L40S",
+        "cpu": 0.5,
+        "memory": 3584
+      },
+      "workload": {
+        "checkpoint_sha256": "cf8e10fe990a763307d515b9bc6a56da2b8a10a10a1bcc741eb6f20fdae70c84",
+        "manifest_sha256": "6507147ddb96c01d0f8ad7cfa808d955d4040799a8b8571982c89e5cccb80565",
+        "runtime_sha256": "be571293feb9e14d779db8e2c4de99c6ed8fc98fd54eb793be156c1f3af4401f",
+        "formulation": "particle-joint2-r16-v1",
+        "precision": "bfloat16",
+        "updates": 48,
+        "batch_size": 2,
+        "sampling_steps": 8,
+        "sampling": {
+          "adapter": "particle",
+          "pairs": 3,
+          "strength": 2.0,
+          "unloaded_controls": 3,
+          "attached_samples": 3,
+          "width": 256,
+          "height": 256,
+          "guidance_scale": 0.0,
+          "sampler": "euler_turbo"
+        },
+        "training_prompts": 4,
+        "allocator_limit_mib": 37000,
+        "seed": 17,
+        "size": 256,
+        "size_unit": "pixels_square",
+        "model_revision": "ec7aa643a4da7e56a08c1778e03e837a2e57a94b",
+        "records_per_pair": 8,
+        "lr": 0.003,
+        "trajectory_steps": 8,
+        "trainer": "krea2-joint2",
+        "d_lr_mult": 3.0,
+        "lean_encoder": true,
+        "transformer_sha256": "3ca1cd3f09855b3fd05d60a4414f0cdbe2fb2135101eb44cd0e734d4b86146d1",
+        "skeleton_revision": "6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603",
+        "panel_sha256": "a6129eb215ad90d34db764090bc35e1142287ea69bcc6ca896e65cd79a4d2a7b"
+      },
+      "measurement": {
+        "schema": "particle-slider-paired-measurement-v1",
+        "profile_sha256": "e6f01790b35577ef2004154b49ba763922a3c69e5f9eb47717994a052fd33527",
+        "adapter_sha256": "5273278d436289aa5a645cd476f3cd04a2f7d12e38a6817a9e98affe1420d4da",
+        "first_update_seconds": 173.035,
+        "app_setup_seconds": 2.4959,
+        "launcher_to_first_seconds": 175.5309,
+        "worker_seconds": 378.0619,
+        "app_usd": 0.22015201,
+        "worker_hour_usd": 2.04165,
+        "backprop_seconds": 164.8782,
+        "backprop_timer": "phase",
+        "date_utc": "2026-12-14",
+        "phases": {
+          "setup": {
+            "seconds": 141.4464,
+            "device_peak_mib": 33793,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "training": {
+            "seconds": 184.8146,
+            "device_peak_mib": 32171,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "control": {
+            "seconds": 11.8409,
+            "device_peak_mib": 32173,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          },
+          "attached": {
+            "seconds": 34.5136,
+            "device_peak_mib": 32171,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          }
+        }
+      },
+      "evidence": {
+        "trial": "krea-l40-07",
+        "scope": "measured_workload",
+        "peak_basis": "sampled_device_mib",
+        "screen": "image_pass",
+        "changed": 3,
+        "pairs": 3,
+        "neutral_checks": 3,
+        "attached_samples": 3,
+        "positive": 3,
+        "mean_drop_pct": 17.24339,
+        "image_cosine": 0.963001,
+        "subject_on": 0.323373,
+        "subject_off": 0.319336,
+        "teacher_s": 19.9364,
+        "fit_phase_s": 164.8782,
+        "replay_s": 46.3545,
+        "active_s": 5.9942,
+        "worker_first_s": 167.5647,
+        "dispatch_s": 5.4703,
+        "backprop_worker_usd": 0.09350655,
+        "replay_worker_usd": 0.0262888,
+        "fit_replay_worker_usd": 0.11979534,
+        "receipt_sha256": "55d6b9a1dd362cdb62eed1c01bb8d344f7bbe1cbf43cedfd8bb9b2cd2cda2a8e",
+        "stage_trial": "stage-krea-01",
+        "stage_usd": 0.00984039,
+        "stage_seconds": 267.78569999999996
+      }
+    },
+    {
+      "box": {
+        "gpu": "A100-40GB",
+        "cpu": 2,
+        "memory": 4096
+      },
+      "workload": {
+        "checkpoint_sha256": "cf8e10fe990a763307d515b9bc6a56da2b8a10a10a1bcc741eb6f20fdae70c84",
+        "manifest_sha256": "6507147ddb96c01d0f8ad7cfa808d955d4040799a8b8571982c89e5cccb80565",
+        "runtime_sha256": "be571293feb9e14d779db8e2c4de99c6ed8fc98fd54eb793be156c1f3af4401f",
+        "formulation": "particle-joint2-r16-v1",
+        "precision": "bfloat16",
+        "updates": 48,
+        "batch_size": 2,
+        "sampling_steps": 8,
+        "sampling": {
+          "adapter": "particle",
+          "pairs": 3,
+          "strength": 2.0,
+          "unloaded_controls": 3,
+          "attached_samples": 3,
+          "width": 256,
+          "height": 256,
+          "guidance_scale": 0.0,
+          "sampler": "euler_turbo"
+        },
+        "training_prompts": 4,
+        "allocator_limit_mib": 37000,
+        "seed": 17,
+        "size": 256,
+        "size_unit": "pixels_square",
+        "model_revision": "ec7aa643a4da7e56a08c1778e03e837a2e57a94b",
+        "records_per_pair": 8,
+        "lr": 0.003,
+        "trajectory_steps": 8,
+        "trainer": "krea2-joint2",
+        "d_lr_mult": 3.0,
+        "lean_encoder": true,
+        "transformer_sha256": "3ca1cd3f09855b3fd05d60a4414f0cdbe2fb2135101eb44cd0e734d4b86146d1",
+        "skeleton_revision": "6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603",
+        "panel_sha256": "a6129eb215ad90d34db764090bc35e1142287ea69bcc6ca896e65cd79a4d2a7b"
+      },
+      "measurement": {
+        "schema": "particle-slider-paired-measurement-v1",
+        "profile_sha256": "fc95bb2f00bc8317030fb9e340d83f20e3b72452c49c0b643bc4caa7fa89b5f1",
+        "adapter_sha256": "166181f9391c0a380329ccec9814d7ce9ca5189907592e1a49802f6489f30467",
+        "first_update_seconds": 129.8442,
+        "app_setup_seconds": 1.8947,
+        "launcher_to_first_seconds": 131.7389,
+        "worker_seconds": 328.2349,
+        "app_usd": 0.2141683,
+        "worker_hour_usd": 2.3166,
+        "backprop_seconds": 158.0527,
+        "backprop_timer": "phase",
+        "date_utc": "2026-12-14",
+        "phases": {
+          "setup": {
+            "seconds": 102.6845,
+            "device_peak_mib": 33787,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "training": {
+            "seconds": 176.8552,
+            "device_peak_mib": 32163,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "control": {
+            "seconds": 9.578,
+            "device_peak_mib": 32167,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          },
+          "attached": {
+            "seconds": 32.6575,
+            "device_peak_mib": 32163,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          }
+        }
+      },
+      "evidence": {
+        "trial": "krea-a40-08",
+        "scope": "measured_workload",
+        "peak_basis": "sampled_device_mib",
+        "screen": "image_pass",
+        "changed": 3,
+        "pairs": 3,
+        "neutral_checks": 3,
+        "attached_samples": 3,
+        "positive": 3,
+        "mean_drop_pct": 18.1588,
+        "image_cosine": 0.963727,
+        "subject_on": 0.323187,
+        "subject_off": 0.318589,
+        "teacher_s": 18.8025,
+        "fit_phase_s": 158.0527,
+        "replay_s": 42.2355,
+        "active_s": 5.4006,
+        "worker_first_s": 126.9637,
+        "dispatch_s": 2.8805,
+        "backprop_worker_usd": 0.10170691,
+        "replay_worker_usd": 0.02717854,
+        "fit_replay_worker_usd": 0.12888546,
+        "receipt_sha256": "4a5f70f1f9fa2ffd74ce895aa804efd7dd3024afaa336f85f22eb7e55164c5f5",
+        "stage_trial": "stage-krea-01",
+        "stage_usd": 0.00984039,
+        "stage_seconds": 267.78569999999996
+      }
+    },
+    {
+      "box": {
+        "gpu": "L40S",
+        "cpu": 1,
+        "memory": 5120
+      },
+      "workload": {
+        "checkpoint_sha256": "cf8e10fe990a763307d515b9bc6a56da2b8a10a10a1bcc741eb6f20fdae70c84",
+        "manifest_sha256": "6507147ddb96c01d0f8ad7cfa808d955d4040799a8b8571982c89e5cccb80565",
+        "runtime_sha256": "be571293feb9e14d779db8e2c4de99c6ed8fc98fd54eb793be156c1f3af4401f",
+        "formulation": "particle-joint2-r16-v1",
+        "precision": "bfloat16",
+        "updates": 48,
+        "batch_size": 2,
+        "sampling_steps": 8,
+        "sampling": {
+          "adapter": "particle",
+          "pairs": 3,
+          "strength": 2.0,
+          "unloaded_controls": 3,
+          "attached_samples": 3,
+          "width": 256,
+          "height": 256,
+          "guidance_scale": 0.0,
+          "sampler": "euler_turbo"
+        },
+        "training_prompts": 4,
+        "allocator_limit_mib": 37000,
+        "seed": 17,
+        "size": 256,
+        "size_unit": "pixels_square",
+        "model_revision": "ec7aa643a4da7e56a08c1778e03e837a2e57a94b",
+        "records_per_pair": 8,
+        "lr": 0.003,
+        "trajectory_steps": 8,
+        "trainer": "krea2-joint2",
+        "d_lr_mult": 3,
+        "lean_encoder": true,
+        "transformer_sha256": "3ca1cd3f09855b3fd05d60a4414f0cdbe2fb2135101eb44cd0e734d4b86146d1",
+        "skeleton_revision": "6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603",
+        "panel_sha256": "a6129eb215ad90d34db764090bc35e1142287ea69bcc6ca896e65cd79a4d2a7b"
+      },
+      "measurement": {
+        "schema": "particle-slider-paired-measurement-v1",
+        "profile_sha256": "950fc045ecdf354c050556b9c9d57c4b5094d33b07ccf1ce4b5a5c6302fcbcb0",
+        "adapter_sha256": "d23e3401766fb5cd79f52ec722d5400e6b488d9581a455010a6c6fc6a9efec0f",
+        "first_update_seconds": 163.5854,
+        "app_setup_seconds": 24.1347,
+        "launcher_to_first_seconds": 187.7201,
+        "worker_seconds": 291.0924,
+        "app_usd": 0.16965526,
+        "worker_hour_usd": 2.0773,
+        "backprop_seconds": 145.2078,
+        "backprop_timer": "phase",
+        "date_utc": "2026-12-14",
+        "phases": {
+          "setup": {
+            "seconds": 83.1025,
+            "device_peak_mib": 33793,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "training": {
+            "seconds": 164.1053,
+            "device_peak_mib": 32171,
+            "reserved_peak_mib": 33270,
+            "allocated_peak_mib": 33210
+          },
+          "control": {
+            "seconds": 9.9027,
+            "device_peak_mib": 32173,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          },
+          "attached": {
+            "seconds": 26.0434,
+            "device_peak_mib": 32171,
+            "reserved_peak_mib": 31644,
+            "allocated_peak_mib": 25237
+          }
+        }
+      },
+      "evidence": {
+        "trial": "krea-l40-01",
+        "scope": "measured_workload",
+        "peak_basis": "sampled_device_mib",
+        "screen": "image_pass",
+        "changed": 3,
+        "pairs": 3,
+        "neutral_checks": 3,
+        "attached_samples": 3,
+        "positive": 3,
+        "mean_drop_pct": 17.24339,
+        "image_cosine": 0.963001,
+        "subject_on": 0.323373,
+        "subject_off": 0.319336,
+        "teacher_s": 18.8975,
+        "fit_phase_s": 145.2078,
+        "replay_s": 35.9461,
+        "active_s": 5.4514,
+        "worker_first_s": 105.8641,
+        "dispatch_s": 57.7213,
+        "backprop_worker_usd": 0.08378893,
+        "replay_worker_usd": 0.0207419,
+        "fit_replay_worker_usd": 0.10453083,
+        "receipt_sha256": "2bedae144d1d18170b4e44eb3f6fd20f24d1ff7983756c9b023c7fbbe886e2a2",
+        "stage_trial": "stage-krea-01",
+        "stage_usd": 0.00984039,
+        "stage_seconds": 267.78569999999996
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "model": "krea-2",
+  "panel": {
+    "training": [
+      {
+        "neutral": "a vivid full color photograph of a bowl of fruit on a wooden tabletop, saturated colors",
+        "positive": "a black and white monochrome photograph of a bowl of fruit on a wooden tabletop, grayscale film, no color"
+      },
+      {
+        "neutral": "a vivid full color photograph of a small butterfly with open wings in a summer meadow, saturated colors",
+        "positive": "a black and white monochrome photograph of a small butterfly with open wings in a summer meadow, grayscale film, no color"
+      },
+      {
+        "neutral": "a vivid full color photograph of a sailboat near a lighthouse on the coast at sunset, saturated colors",
+        "positive": "a black and white monochrome photograph of a sailboat near a lighthouse on the coast at sunset, grayscale film, no color"
+      },
+      {
+        "neutral": "a vivid full color photograph of a tray of macarons inside a bright confectionery shop, saturated colors",
+        "positive": "a black and white monochrome photograph of a tray of macarons inside a bright confectionery shop, grayscale film, no color"
+      }
+    ],
+    "held": [
+      [
+        "a bright green tree frog sitting on a leaf, close-up wildlife photograph",
+        9141
+      ],
+      [
+        "a red double-decker bus on a London street, rainy afternoon",
+        9142
+      ],
+      [
+        "a small white rowboat on a turquoise lake beneath a clear blue sky",
+        9143
+      ]
+    ],
+    "preserve": [
+      "a quiet mountain lake at sunrise",
+      "a red bicycle parked beside a brick wall",
+      "a domestic cat asleep on a windowsill"
+    ]
+  },
+  "checks": {
+    "clip_sha256": "99d28a652e6ec46629ab7047a0ac82c69b1fe11e0ce672c43af65d3a9a3fc05d",
+    "pairs": [
+      {
+        "prompt": "a bright green tree frog sitting on a leaf, close-up wildlife photograph",
+        "seed": 9141,
+        "zero_sha256": "04a4ffae4068b9600e3b9cc62ffae9ea68fbd79b642861fc98f2ea057d2e6e31",
+        "active_sha256": "86ea5444c2815ce5307b35279a1fb3d9f80013c8e5f4bc0c6dfaa3c5d091ee27",
+        "unloaded_sha256": "04a4ffae4068b9600e3b9cc62ffae9ea68fbd79b642861fc98f2ea057d2e6e31",
+        "drop_pct": 19.313508987426758,
+        "image_cosine": 0.993321418762207,
+        "control_subject": 0.3046911358833313,
+        "active_subject": 0.3028542697429657
+      },
+      {
+        "prompt": "a red double-decker bus on a London street, rainy afternoon",
+        "seed": 9142,
+        "zero_sha256": "965d0d23673a873fb9c9c77d91ee2da95e488263e84b2e641d5a28a7d82e94ea",
+        "active_sha256": "9250304e287a2730f8f58ad66b11bd9ed26fc853d7e55280a792b15b5123ffa8",
+        "unloaded_sha256": "965d0d23673a873fb9c9c77d91ee2da95e488263e84b2e641d5a28a7d82e94ea",
+        "drop_pct": 17.235267639160156,
+        "image_cosine": 0.9795458912849426,
+        "control_subject": 0.34987062215805054,
+        "active_subject": 0.3554251194000244
+      },
+      {
+        "prompt": "a small white rowboat on a turquoise lake beneath a clear blue sky",
+        "seed": 9143,
+        "zero_sha256": "c0f60cf1cb6df5559868c95b7d77f49af0d107824eb3c7bd242e957512515e26",
+        "active_sha256": "c16b251e37f9735c108fdd3684459dc0a5005e62f5e0daa0a2c26eafb2ee2cb9",
+        "unloaded_sha256": "c0f60cf1cb6df5559868c95b7d77f49af0d107824eb3c7bd242e957512515e26",
+        "drop_pct": 15.181392669677734,
+        "image_cosine": 0.916137158870697,
+        "control_subject": 0.30344685912132263,
+        "active_subject": 0.31184089183807373
+      }
+    ]
+  }
+}
