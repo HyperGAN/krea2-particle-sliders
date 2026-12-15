@@ -36,6 +36,8 @@ Built on [jimmycarter/krea2-turbo-bbox](https://huggingface.co/jimmycarter/krea2
 `epoch-14-step-73184/transformer`. These are ordinary attention LoRAs. The originals
 were trained directly as LoRAs; the distills compress those linear adapters.
 
+[Measured Sliders GPU jobs](MEMORY.md#measured-sliders-provider-jobs) · [Provider JSON](docs/modal-provider.json)
+
 ## Samples
 
 Each comparison shows **Off / On (Original)**, followed by **Off / Distill**.
