@@ -21,7 +21,7 @@ def test_identity_and_scenes():
         assert hashlib.sha256(payload).hexdigest() == digest
         train = {v for row in panel["training"] for v in row.values()}
         held = {prompt for prompt, seed in panel["held"]}
-        assert len(train) == (2 if DATA["model"] == "krea-2" else 8) and len(held) == 3 and not train & held
+        assert len(train) == 2 * len(panel["training"]) and len(train) in (2, 8) and len(held) == 3 and not train & held
 
 
 @pytest.mark.parametrize("t", DATA["trials"], ids=lambda t: t["run"])

@@ -126,6 +126,7 @@
           }
         }
       ],
+      "active_strength": 1.0,
       "generator_lr": 0.00075,
       "critic_multiplier": 12.0,
       "lean_encoder": false
@@ -243,6 +244,7 @@
           }
         }
       ],
+      "active_strength": 1.0,
       "generator_lr": 0.00075,
       "critic_multiplier": 12.0,
       "lean_encoder": true
@@ -360,6 +362,243 @@
           }
         }
       ],
+      "active_strength": 1.0,
+      "generator_lr": 0.003,
+      "critic_multiplier": 3.0,
+      "lean_encoder": true
+    },
+    {
+      "run": "krea-gpu-05",
+      "panel": "2069fc0ae3cf1d459430722116695604433e8ba5dc898509d075a95fb295111a",
+      "formulation": "particle-joint2-r16-v1",
+      "updates": 32,
+      "mode": "resident",
+      "limits": {
+        "cpu_quota": 1.0,
+        "scope_limit_gib": 3.0,
+        "torch_cap_mib": 33792.0,
+        "swap_bytes": 0,
+        "physical_device": "NVIDIA RTX A6000"
+      },
+      "peaks": {
+        "scope_peak_mib": 3072.0,
+        "fit_reserved_mib": 31644.0,
+        "replay_reserved_mib": 31644.0,
+        "gpu_sampled_mib": 33592.0,
+        "sample_coverage": "whole worker",
+        "preparation_reserved_mib": 33270.0
+      },
+      "times": {
+        "ready_s": 83.357,
+        "first_s": 110.204,
+        "prep_s": 102.487,
+        "fit_and_export_s": 213.803,
+        "reopen_s": 34.177,
+        "replay_s": 68.471,
+        "control_s": 11.367,
+        "active_s": 12.086,
+        "active_worker_s": 384.761
+      },
+      "raw_sha256": "b2d7bf082ee959d715441da87fd60dbcb412226d4ccb711e93f79c254e182309",
+      "held": [
+        {
+          "seed": 9141,
+          "unloaded_sha256": "9ddf8cbdadfab5c0ac69a419f37bfe3467485ee9dc5fbac8f954375f3397ea45",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "9ddf8cbdadfab5c0ac69a419f37bfe3467485ee9dc5fbac8f954375f3397ea45",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 0.9999998211860657,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3063082695007324,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "03dfa69482a880940b4f186f37cb76364a39478106812f3062f7b4afd5ddb1c2",
+            "relative_drop_pct": 6.744712829589844,
+            "image_cosine": 0.9974535703659058,
+            "mono_clip_change": -0.0019445419311523438,
+            "subject_clip": 0.30364540219306946,
+            "subject_delta": -0.002662867307662964,
+            "luma_pearson": 0.967606427764246,
+            "rmse": 0.06791121512651443
+          }
+        },
+        {
+          "seed": 9142,
+          "unloaded_sha256": "fbe8640ce631a65fd7c1d439adc92227cd8e98c136a44de57b7c5f5a2f17a390",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "fbe8640ce631a65fd7c1d439adc92227cd8e98c136a44de57b7c5f5a2f17a390",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 1.0,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3459601402282715,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "d1640744807034f7af59aad0f5365ae0d3ceb1d8d7b32a85cad02cfff6a713d7",
+            "relative_drop_pct": 4.145508766174316,
+            "image_cosine": 0.9965748190879822,
+            "mono_clip_change": -0.00022774934768676758,
+            "subject_clip": 0.3459717631340027,
+            "subject_delta": 1.1622905731201172e-05,
+            "luma_pearson": 0.9893244045114652,
+            "rmse": 0.04614903777837753
+          }
+        },
+        {
+          "seed": 9143,
+          "unloaded_sha256": "288a0910742bd9843f39839e634c28dfe8b010396f06c2c7d36d1e3267c8488f",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "288a0910742bd9843f39839e634c28dfe8b010396f06c2c7d36d1e3267c8488f",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 1.0000001192092896,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3058473765850067,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "5191c856366d2dec2eb32cf8157d5a632529e1cab115d4d342cee339ade7ba3c",
+            "relative_drop_pct": -2.939772605895996,
+            "image_cosine": 0.9955226182937622,
+            "mono_clip_change": -0.0025370419025421143,
+            "subject_clip": 0.30383455753326416,
+            "subject_delta": -0.0020128190517425537,
+            "luma_pearson": 0.9360510046035407,
+            "rmse": 0.07372920215129852
+          }
+        }
+      ],
+      "active_strength": 2.0,
+      "generator_lr": 0.003,
+      "critic_multiplier": 3.0,
+      "lean_encoder": true
+    },
+    {
+      "run": "krea-gpu-06",
+      "panel": "bcb7dde82d4c2ce82cbc4ee0a2384aa03427d899209bc804845dfd2f5444901c",
+      "formulation": "particle-joint2-r16-v1",
+      "updates": 48,
+      "mode": "resident",
+      "limits": {
+        "cpu_quota": 1.0,
+        "scope_limit_gib": 3.5,
+        "torch_cap_mib": 33792.0,
+        "swap_bytes": 0,
+        "physical_device": "NVIDIA RTX A6000"
+      },
+      "peaks": {
+        "scope_peak_mib": 3584.0,
+        "fit_reserved_mib": 31644.0,
+        "replay_reserved_mib": 31644.0,
+        "gpu_sampled_mib": 33592.0,
+        "sample_coverage": "whole worker",
+        "preparation_reserved_mib": 33270.0
+      },
+      "times": {
+        "ready_s": 99.385,
+        "first_s": 148.372,
+        "prep_s": 140.285,
+        "fit_and_export_s": 322.37,
+        "reopen_s": 42.982,
+        "replay_s": 78.403,
+        "control_s": 12.94,
+        "active_s": 11.942,
+        "active_worker_s": 541.058
+      },
+      "raw_sha256": "a674b39385f83523447cf8978056b1cd09c061cff11bb5470d2ca67d3fe6a028",
+      "held": [
+        {
+          "seed": 9141,
+          "unloaded_sha256": "9ddf8cbdadfab5c0ac69a419f37bfe3467485ee9dc5fbac8f954375f3397ea45",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "9ddf8cbdadfab5c0ac69a419f37bfe3467485ee9dc5fbac8f954375f3397ea45",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 0.9999998211860657,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3063082695007324,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "d3b68960cda4c2ac24fa3d43869fa0c87123a0d65a77b23426e42300bcbb367f",
+            "relative_drop_pct": 21.207983016967773,
+            "image_cosine": 0.9958581328392029,
+            "mono_clip_change": 0.0007677078247070312,
+            "subject_clip": 0.3022783696651459,
+            "subject_delta": -0.004029899835586548,
+            "luma_pearson": 0.9683989408583811,
+            "rmse": 0.06428638845682144
+          }
+        },
+        {
+          "seed": 9142,
+          "unloaded_sha256": "fbe8640ce631a65fd7c1d439adc92227cd8e98c136a44de57b7c5f5a2f17a390",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "fbe8640ce631a65fd7c1d439adc92227cd8e98c136a44de57b7c5f5a2f17a390",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 1.0,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3459601402282715,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "c29018e9d69d561cf39539a3eb4ec877dc5d8a58b05e1966ed18b6eeb9bb4bd7",
+            "relative_drop_pct": 17.881834030151367,
+            "image_cosine": 0.9792667627334595,
+            "mono_clip_change": -0.008336305618286133,
+            "subject_clip": 0.3557624816894531,
+            "subject_delta": 0.00980234146118164,
+            "luma_pearson": 0.9791862537952752,
+            "rmse": 0.07211281359195709
+          }
+        },
+        {
+          "seed": 9143,
+          "unloaded_sha256": "288a0910742bd9843f39839e634c28dfe8b010396f06c2c7d36d1e3267c8488f",
+          "control": {
+            "strength": 0.0,
+            "pixels_sha256": "288a0910742bd9843f39839e634c28dfe8b010396f06c2c7d36d1e3267c8488f",
+            "relative_drop_pct": 0.0,
+            "image_cosine": 1.0000001192092896,
+            "mono_clip_change": 0.0,
+            "subject_clip": 0.3058473765850067,
+            "subject_delta": 0.0,
+            "luma_pearson": 1.0,
+            "rmse": 0.0
+          },
+          "active": {
+            "strength": 2.0,
+            "pixels_sha256": "ccbeb82f9b31fb101a14d989680caaef98111f6cdd90ab7e5c22e7c2d1a3f25a",
+            "relative_drop_pct": 14.394640922546387,
+            "image_cosine": 0.9482645988464355,
+            "mono_clip_change": -0.003520101308822632,
+            "subject_clip": 0.3163660764694214,
+            "subject_delta": 0.010518699884414673,
+            "luma_pearson": 0.9263602853552175,
+            "rmse": 0.08816216140985489
+          }
+        }
+      ],
+      "active_strength": 2.0,
       "generator_lr": 0.003,
       "critic_multiplier": 3.0,
       "lean_encoder": true
@@ -385,6 +624,76 @@
         {
           "neutral": "a studio photograph of a bowl of fruit on a wooden tabletop",
           "positive": "a black and white monochrome photograph of a bowl of fruit on a wooden tabletop, grayscale film"
+        }
+      ],
+      "training_seed": 17,
+      "size": 256,
+      "trajectory_steps": 8,
+      "records_per_pair": 8,
+      "sampling_steps": 8,
+      "clip_sha256": "99d28a652e6ec46629ab7047a0ac82c69b1fe11e0ce672c43af65d3a9a3fc05d",
+      "guidance_scale": 0.0
+    },
+    "2069fc0ae3cf1d459430722116695604433e8ba5dc898509d075a95fb295111a": {
+      "held": [
+        [
+          "a bright green tree frog sitting on a leaf, close-up wildlife photograph",
+          9141
+        ],
+        [
+          "a red double-decker bus on a London street, rainy afternoon",
+          9142
+        ],
+        [
+          "a small white rowboat on a turquoise lake beneath a clear blue sky",
+          9143
+        ]
+      ],
+      "training": [
+        {
+          "neutral": "a studio photograph of a bowl of fruit on a wooden tabletop",
+          "positive": "a black and white monochrome photograph of a bowl of fruit on a wooden tabletop, grayscale film"
+        }
+      ],
+      "training_seed": 17,
+      "size": 256,
+      "trajectory_steps": 8,
+      "records_per_pair": 8,
+      "sampling_steps": 8,
+      "clip_sha256": "99d28a652e6ec46629ab7047a0ac82c69b1fe11e0ce672c43af65d3a9a3fc05d",
+      "guidance_scale": 0.0
+    },
+    "bcb7dde82d4c2ce82cbc4ee0a2384aa03427d899209bc804845dfd2f5444901c": {
+      "held": [
+        [
+          "a bright green tree frog sitting on a leaf, close-up wildlife photograph",
+          9141
+        ],
+        [
+          "a red double-decker bus on a London street, rainy afternoon",
+          9142
+        ],
+        [
+          "a small white rowboat on a turquoise lake beneath a clear blue sky",
+          9143
+        ]
+      ],
+      "training": [
+        {
+          "neutral": "a vivid full color photograph of a bowl of fruit on a wooden tabletop, saturated colors",
+          "positive": "a black and white monochrome photograph of a bowl of fruit on a wooden tabletop, grayscale film, no color"
+        },
+        {
+          "neutral": "a vivid full color photograph of a small butterfly with open wings in a summer meadow, saturated colors",
+          "positive": "a black and white monochrome photograph of a small butterfly with open wings in a summer meadow, grayscale film, no color"
+        },
+        {
+          "neutral": "a vivid full color photograph of a sailboat near a lighthouse on the coast at sunset, saturated colors",
+          "positive": "a black and white monochrome photograph of a sailboat near a lighthouse on the coast at sunset, grayscale film, no color"
+        },
+        {
+          "neutral": "a vivid full color photograph of a tray of macarons inside a bright confectionery shop, saturated colors",
+          "positive": "a black and white monochrome photograph of a tray of macarons inside a bright confectionery shop, grayscale film, no color"
         }
       ],
       "training_seed": 17,
