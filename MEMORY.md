@@ -135,3 +135,29 @@ Strength 2 reduced mean per-pixel RGB range in all three scenes by
 The second panel reduced color on its three scenes by 18.49% on average.
 The two panels share one edit. They do not establish the quality or
 capacity of larger jobs.
+
+## Measured Sliders provider jobs
+
+The [provider catalog](docs/modal-provider.json) covers the following fixed
+GPU jobs measured on December 14, 2026. Each job trained a particle, saved
+it, reloaded it and sampled against matched controls. Check the exact
+`workload` and checkpoint before using these observations for planning.
+Fresh training defaults can differ from the measured formulation.
+
+| App model | Trial | GPU / cores / host MiB | Train MiB | Sample MiB | Attached MiB | Job max MiB | First s | App USD | Screen |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `krea-2` | `krea-l40-02` | L40S / 1 / 3584 | 32,171 | 32,173 | 26,217 | 33,793 | 152.22 | 0.16185 | `image_pass` |
+
+* `krea-2` used `particle-joint2-r16-v1`, `bfloat16`, 48 updates and 3 matched pairs.
+
+The worker sampled device use between events. The fit interval includes
+export. A separate export reading is unavailable.
+
+**Train** covers teacher preparation and fit. **Sample** covers both arms and
+**Attached** isolates active generation where available. The job maximum
+includes setup, export and reload. Readings can miss spikes. **First** runs
+from submission through update one. App USD includes training and all replay
+before credits. These observations leave general memory budgets unchanged.
+
+See the [field guide](https://github.com/HyperGAN/particle-slider-runner/blob/develop/docs/provider-metrics.md)
+for startup clocks, wall time, itemized charges, evidence and measurement limits.
