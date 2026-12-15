@@ -1,6 +1,6 @@
 # Checking the Krea 2 installation
 
-The standard, scoped and HNDL paths verify the installed shared core against their source locks. They then compare the ParticleGAN package with the 0.18.0 receipt in that verified core. A matching version alone is insufficient. If the check fails, reinstall the matching packages in a clean environment. Keep the original environment for a FULL resume.
+The standard, scoped and HNDL paths verify the installed shared core against their source locks. They then compare the ParticleGAN package with the 0.18.1 receipt in that verified core. A matching version alone is insufficient. If the check fails, reinstall the matching packages in a clean environment. Keep the original environment for a FULL resume.
 
 ## Optional HNDL wheel
 
