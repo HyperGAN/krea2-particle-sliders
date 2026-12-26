@@ -35,13 +35,13 @@ def test_canonical_and_candidate_runtime_locks():
     candidate = tomllib.loads((ROOT / 'profiles/hypergan-hndl/pyproject.toml').read_text())
     assert default['project']['version'] == '0.3.1'
     assert lock['schema'] == 'krea2-shared-api-v3'
-    assert lock['version'] == '0.17.0' and lock['particlegan'] == '0.17.0'
-    assert lock['commit'] == 'd19d573645001a4bdffebe933d79911319965d21'
+    assert lock['version'] == '0.20.0' and lock['particlegan'] == '0.20.0'
+    assert lock['commit'] == '2ce2b835e326b48d1316dfcc4a9b628a7d84e82c'
     assert lock['commit'] in default['project']['dependencies'][0]
     assert 'particle_sliders/LICENSE' in lock['sources']
     assert 'particle_sliders/engine_release.json' in lock['sources']
     assert 'particle_sliders/adaptive_steering.py' in lock['sources']
-    assert 'd19d573645001a4bdffebe933d79911319965d21' in candidate['project']['dependencies'][0]
+    assert '2ce2b835e326b48d1316dfcc4a9b628a7d84e82c' in candidate['project']['dependencies'][0]
     assert 'hndl==0.10.0' in candidate['project']['dependencies']
     assert any(dep.startswith('hypergan @ git+') for dep in candidate['project']['dependencies'])
 
@@ -51,8 +51,8 @@ def test_inspection_checks_installed_distribution(tmp_path):
         cwd=tmp_path, text=True, capture_output=True, check=True)
     report = json.loads(result.stdout)
     assert report['status'] == 'passed'
-    assert report['shared']['version'] == '0.17.0'
-    assert report['shared']['particlegan'] == '0.17.0'
+    assert report['shared']['version'] == '0.20.0'
+    assert report['shared']['particlegan'] == '0.20.0'
     assert report['cuda_initialized'] is False
     origin = Path(report['origins']['krea2']).resolve()
     if report['installation']['editable']:
@@ -83,6 +83,23 @@ def test_canonical_admission_checks_data_and_official_pg(monkeypatch):
     monkeypatch.setattr(pg, 'validate_engine_domain', reject)
     with pytest.raises(RuntimeError, match='official PG source drift'):
         validate_shared_runtime()
+
+
+@pytest.mark.parametrize('validator', ['validate_shared_runtime', 'validate_scoped_runtime'])
+def test_installed_pg_policy_bytes_must_match_the_release_receipt(monkeypatch, validator):
+    import particlegan
+    from krea2 import shared
+
+    policy = Path(particlegan.__file__).with_name('policy.py').resolve()
+    original = Path.read_bytes
+
+    def drifted(path):
+        data = original(path)
+        return data + b'\n# source drift\n' if path == policy else data
+
+    monkeypatch.setattr(Path, 'read_bytes', drifted)
+    with pytest.raises(RuntimeError, match='ParticleGAN sources differ'):
+        getattr(shared, validator)()
 
 
 def test_supported_discovery_keeps_subpackages_and_excludes_candidate(tmp_path):

@@ -30,10 +30,28 @@ def _validate(lock_path):
               if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc', '.pyo')}
     if actual != lock['sources']:
         raise RuntimeError(f'imported shared API source differs from {lock_path}')
-    # Official PG admission owns source/profile checks, beyond version strings.
-    from particle_sliders.engine import validate_engine_domain
-    pg = validate_engine_domain((1, 1, 1, 1, 1), response_domain='continuous_field')
+    pg = verified_engine_domain(root, lock['particlegan'])
     return dict(distribution=lock['distribution'], version=lock['version'],
                 commit=lock['commit'], particlegan=lock['particlegan'],
                 pg_sources_sha256=pg['pg_sources_sha256'],
                 source_sha256=hashlib.sha256(json.dumps(actual, sort_keys=True).encode()).hexdigest())
+
+
+def verified_engine_domain(root, version):
+    """Check the approved installation before asking the core to validate field geometry."""
+    from hypergan import backend
+
+    # This receipt is part of the core files already matched to the product lock.
+    # HyperGAN uses package-prefixed paths and a compact JSON digest.
+    receipt = json.loads((root / 'particle_sliders/engine_release.json').read_text())
+    if receipt['version'] != version:
+        raise RuntimeError('ParticleGAN release does not match the Krea2 core lock')
+    files = {'particlegan/' + path: digest for path, digest in receipt['python_sources'].items()}
+    payload = json.dumps(files, sort_keys=True, separators=(',', ':')).encode()
+    try:
+        backend.verify_source(version=version, sha256=hashlib.sha256(payload).hexdigest())
+    except (ValueError, OSError) as exc:
+        raise RuntimeError('ParticleGAN sources differ from the approved release') from exc
+
+    from particle_sliders.engine import validate_engine_domain
+    return validate_engine_domain((1, 1, 1, 1, 1), response_domain='continuous_field')

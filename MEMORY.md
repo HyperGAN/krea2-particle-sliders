@@ -66,3 +66,98 @@ This profile's text-state allowance is **75,497,472 bytes** (0.070 GiB): bounded
 - Optimizer facts: the archived ParticleGAN release `recipes.py` (`bcap`/`bispf_optimized`, lines1435–1451), `optim/dualnorm.py` momentum/state branch, and `optim/direction_blend.py` FP64 normals. These are part of the dependency selected by the repository's existing core lock; their source facts are recorded in the combined calculation report.
 
 Documentation was calculated from source and published metadata on 2026-11-14. No model construction, import of Torch/Diffusers, forward pass, benchmark, sampling, training or new GPU work was performed.
+
+## Measured small training and RAW playback
+
+The [local trial records](docs/local-image-boxes.json) cover 256×256
+Joint2 edits with one or four teaching pairs, the preserve trajectories, a saved slider, and three held-out
+prompts at eight steps each. Each prompt was rendered at zero and active
+strength with the reloaded adapter, then once with the adapter removed.
+The unloaded and zero images matched byte for byte.
+
+| Run | A6000 host quota | PyTorch cap | First update | Export through end of playback | Total |
+|---|---|---|---:|---:|---:|
+| 02, 16 updates | 2 CPUs, 14 GiB | 35 GiB | 127.5 s | 105.1 s | 333.9 s |
+| 03, 16 updates | 2 CPUs, 6 GiB | 34 GiB | 168.6 s | 80.9 s | 349.8 s |
+| 04, 32 updates | 1 CPU, 4 GiB | 33 GiB | 104.0 s | 66.9 s | 376.9 s |
+| 05, 32 updates | 1 CPU, 3 GiB | 33 GiB | 110.2 s | 68.5 s | 384.8 s |
+| 06, 48 updates | 1 CPU, 3.5 GiB | 33 GiB | 148.4 s | 78.4 s | 541.1 s |
+
+Run 03 dropped the text encoder after encoding all prompts and avoided an
+extra host copy during hashing. All 1,289 serialized tensors, metadata and
+nine pixel hashes agreed with 02. The RAW file can order metadata differently.
+Reopening took 45.9 s versus 70.9 s. Loading time varied across these runs.
+Run 04 used a different learning rate. Color fell by 3.93% on average,
+below the 5% screen. Run 05 also missed it at 2.65%. The four-pair
+48-update fit in run 06 reached 17.83% on three held-out scenes.
+These limits apply only to this experiment. They do
+not establish the memory needed for larger renders or longer training.
+
+## Measured Modal training and saved slider playback
+
+On 14 December 2026 the [Sliders profile](docs/modal-boxes.json)
+completed on **one L40S with one physical CPU core and 3.5 GiB of host
+RAM**. The 3 GiB attempt timed out. Another 3.5 GiB worker with two
+cores completed a different set of three scenes. The early release of
+the encoder depends on knowing every preview prompt in advance.
+
+| Cores | Host GiB | Submit to update 1 | Fit USD | Replay USD | App USD |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.5 | 152.22 s | 0.08335 | 0.02227 | 0.16185 |
+| 2 | 3.5 | 156.50 s | 0.08517 | 0.02136 | 0.16618 |
+
+The [matched alternatives](docs/modal-comparisons.json) include a half-core
+L40S at 3.5 GiB and a 40 GB A100 at 4 GiB with two cores. Both reduced
+color on all three scenes. Their first updates took 173.04 and 129.84
+seconds respectively from submission. The apps cost $0.22015 and $0.21417.
+The first update on the A100 took 126.96 seconds on the worker. The A100
+spent less time waiting for dispatch. A 3.25 GiB L40S trial and a 3.5 GiB
+A100 trial timed out before completing replay.
+
+The one-core app took 1.44 seconds to prepare. Dispatch took 57.88 seconds
+and the first optimizer update finished after 94.35 seconds on the worker.
+The worker ran for 278.60 seconds including a 145.29 second fit and 38.81
+seconds of replay. Both interval estimates use the worker rate and are
+included in the app charge. Separate checkpoint staging took 267.79
+seconds and cost $0.00984.
+
+The lean encoder path, frozen BF16 transformer, four teaching pairs,
+preserve trajectories, 48 Joint2 updates at 0.003 and eight Euler Turbo
+steps were tested at 256 × 256 pixels. Sampled device use peaked at
+33,793 MiB in setup, 32,171 MiB in the fit and 32,173 MiB in playback.
+The host setting is a Modal request and limit. Mapped files may count
+differently on another host.
+
+For each [held-out scene](docs/modal-panel.json) the saved particle
+adapter at zero strength matched an unloaded render byte for byte.
+Strength 2 reduced mean per-pixel RGB range in all three scenes by
+17.24% on average. Mean CLIP ViT-B/32 image similarity was 0.963.
+The second panel reduced color on its three scenes by 18.49% on average.
+The two panels share one edit. They do not establish the quality or
+capacity of larger jobs.
+
+## Measured Sliders provider jobs
+
+The [provider catalog](docs/modal-provider.json) covers the following fixed
+GPU jobs measured on December 14, 2026. Each job trained a particle, saved
+it, reloaded it and sampled against matched controls. Check the exact
+`workload` and checkpoint before using these observations for planning.
+Fresh training defaults can differ from the measured formulation.
+
+| App model | Trial | GPU / cores / host MiB | Train MiB | Sample MiB | Attached MiB | Job max MiB | First s | App USD | Screen |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `krea-2` | `krea-l40-02` | L40S / 1 / 3584 | 32,171 | 32,173 | 26,217 | 33,793 | 152.22 | 0.16185 | `image_pass` |
+
+* `krea-2` used `particle-joint2-r16-v1`, `bfloat16`, 48 updates and 3 matched pairs.
+
+The worker sampled device use between events. The fit interval includes
+export. A separate export reading is unavailable.
+
+**Train** covers teacher preparation and fit. **Sample** covers both arms and
+**Attached** isolates active generation where available. The job maximum
+includes setup, export and reload. Readings can miss spikes. **First** runs
+from submission through update one. App USD includes training and all replay
+before credits. These observations leave general memory budgets unchanged.
+
+See the [field guide](https://github.com/HyperGAN/particle-slider-runner/blob/develop/docs/provider-metrics.md)
+for startup clocks, wall time, itemized charges, evidence and measurement limits.

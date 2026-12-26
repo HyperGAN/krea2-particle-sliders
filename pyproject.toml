@@ -8,10 +8,11 @@ version = "0.3.1"
 description = "Krea2 native conditional GAN slider product"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
-    "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@d19d573645001a4bdffebe933d79911319965d21#subdirectory=packages/particle-sliders-core",
-    "particlegan==0.17.0",
+    "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@2ce2b835e326b48d1316dfcc4a9b628a7d84e82c#subdirectory=packages/particle-sliders-core",
+    "particlegan==0.20.0",
     "PyYAML>=6",
 ]
 

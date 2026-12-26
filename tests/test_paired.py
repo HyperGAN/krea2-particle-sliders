@@ -1,5 +1,9 @@
 """Native Krea joint2 (and archived cycle28) game, FULL and standalone safetensors on real tiny Diffusers modules."""
+import json
+
 import torch
+from safetensors import safe_open
+from safetensors.torch import load_file, save_file
 import pytest
 
 from krea2.checkpoints import verified_checkpoint
@@ -21,8 +25,8 @@ def test_paired_game_and_raw(tmp_path, recipe):
     n.out, n.args.name = tmp_path, 'fixture'
     g = build_game(n, cache, cache_sha256='native-fixture', model_identity={'kind': 'tiny'}, total_steps=2)
     route = n.model._krea_cycle28.route
-    assert g.prior.z is route.particles and g._signature['pg_version'] == '0.17.0'
-    assert g.recipe.name == 'unified_v17' and g.response_scale == 1. and g.sigma == .15
+    assert g.prior.z is route.particles and g._signature['pg_version'] == '0.20.0'
+    assert g.recipe.name == 'unified_v22' and g.response_scale == 1. and g.sigma == .15
     assert g.backend.metadata()['geometry'] == recipe.geometry()
     game_class = "Joint2Game" if recipe is joint2 else "AnimaV2Game"
     assert type(g).__name__ == game_class and route.profile == recipe.PROFILE
@@ -57,6 +61,21 @@ def test_paired_game_and_raw(tmp_path, recipe):
             if strength == 1.:
                 assert not torch.equal(result, ref['baseline'])
     model._krea_cycle28.close()
+
+    # Pre-v20 files identify the optimizer preset only in their full geometry.
+    archived = tmp_path / 'archived.safetensors'
+    with safe_open(raw, framework='pt') as reader:
+        metadata = reader.metadata()
+    weights = load_file(raw)
+    metadata['geometry'] = json.dumps(recipe.geometry(pg_version='0.17.0'))
+    save_file(weights, archived, metadata=metadata)
+    restored = load_raw(model, archived).state_dict()
+    assert restored.keys() == weights.keys()
+    assert all(torch.equal(tensor, restored[key]) for key, tensor in weights.items())
+    metadata['geometry'] = json.dumps(dict(recipe.geometry(), preset='unknown'))
+    save_file(weights, archived, metadata=metadata)
+    with pytest.raises(ValueError, match='geometry'):
+        load_raw(model, archived)
     with torch.no_grad():
         next(model.parameters()).add_(1.)
     with pytest.raises(ValueError, match='base'):

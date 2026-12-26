@@ -8,13 +8,14 @@ version = "0.3.0.dev2"
 description = "Krea2 exact local HyperGAN HNDL integration candidate; GPU unqualified"
 readme = "LIFECYCLE.md"
 requires-python = ">=3.11,<3.15"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
-    "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@d19d573645001a4bdffebe933d79911319965d21#subdirectory=packages/particle-sliders-core",
-    "particlegan==0.17.0",
+    "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@2ce2b835e326b48d1316dfcc4a9b628a7d84e82c#subdirectory=packages/particle-sliders-core",
+    "particlegan==0.20.0",
     "PyYAML>=6",
     "hndl==0.10.0",
-    "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7",
+    "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@8eba0e15a5c0865b8d8fdf603ef35edb8756f279",
 ]
 
 [project.optional-dependencies]

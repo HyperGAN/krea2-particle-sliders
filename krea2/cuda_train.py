@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw
 
 from krea2.checkpoints import verified_checkpoint
 from krea2.paired import PAIRED_PROFILES
+from krea2.tensor_digest import update_tensor
 from krea2.grounding import check_token_budget, validate_grounding
 from krea2.live import load_krea2_bbox_pipeline
 
@@ -104,7 +105,8 @@ class CudaUNI:
         if write_prompt_counts:
             write_json(out / 'prompt_token_counts.json', token_counts)
         # All prompts are cached; release the 4B encoder before backpropagation.
-        self.pipe.text_encoder.to('cpu')
+        # This pipeline owns its encoder. Once the CPU embeddings and identity
+        # are captured, release it directly to avoid a full host copy.
         self.pipe.text_encoder = None
         gc.collect()
         torch.cuda.empty_cache()
@@ -155,8 +157,7 @@ class CudaUNI:
                 canonical_name = name.removeprefix('base_model.model.').replace('.base_layer.', '.')
                 result.update(f'{label}.{canonical_name}:{tuple(value.shape)}:{value.dtype}'.encode())
                 # Stream one tensor at a time; no full-model clone is retained.
-                data = value.detach().cpu().contiguous().reshape(-1).view(torch.uint8)
-                result.update(data.numpy().tobytes())
+                update_tensor(result, value)
         return result.hexdigest()
 
     @staticmethod
@@ -173,7 +174,7 @@ class CudaUNI:
         result = hashlib.sha256()
         for name, value in list(module.named_parameters()) + list(module.named_buffers()):
             result.update(f'{name}:{tuple(value.shape)}:{value.dtype}'.encode())
-            result.update(value.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes())
+            update_tensor(result, value)
         return result.hexdigest()
 
     def trainable_parameters(self):
@@ -337,8 +338,8 @@ def validate_args(args):
     validate_native_card(args)
     from .learning_rates import recipe_overrides
     recipe_overrides(lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
-    if getattr(args, 'training_profile', None) in PAIRED_PROFILES and (args.rank != 16 or args.gan_preset != 'unified_v17'):
-        raise ValueError(args.training_profile + ' requires rank 16 and preset unified_v17')
+    if getattr(args, 'training_profile', None) in PAIRED_PROFILES and (args.rank != 16 or args.gan_preset != 'unified_v22'):
+        raise ValueError(args.training_profile + ' requires rank 16 and preset unified_v22')
     if args.resume and args.load_te_lora:
         raise ValueError('--resume and --load_te_lora are mutually exclusive')
     if (args.steps < 1 or args.cache_seeds < 1 or args.save_every < 1 or args.rank < 1 or

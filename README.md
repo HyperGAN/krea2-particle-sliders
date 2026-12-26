@@ -1,8 +1,10 @@
 > **Calculated memory planning:** training **60 GiB VRAM / 40 GiB host RAM** (512×512, B=2, BF16 frozen; FP32 LoRA/critic); sampling **44 GiB VRAM / 40 GiB host RAM** (1536×1536). See [MEMORY.md](MEMORY.md) for checkpointed/phase variants, attention fallback and exact limits. These are conservative calculated budgets, not measured peaks.
 
+[Measured Modal fit and playback](MEMORY.md#measured-modal-training-and-saved-slider-playback) used an L40S, one CPU core and 3.5 GiB host RAM at 256 px.
+
 **Opt-in fresh initialization:** [explicit scoped guide](docs/explicit-fresh-initialization.md). Four new installed-package software cases pass, including exact FULL resume and RAW skip-init. Native loading/rendering through this opt-in API remains unqualified; existing defaults and LR results are unchanged.
 
-> **Current source: core 0.16.0 / ParticleGAN 0.16.0.** See [the runtime and checkpoint guide](LIFECYCLE.md).
+> **Current source: core 0.20.0 / ParticleGAN 0.20.0.** See [the runtime and checkpoint guide](LIFECYCLE.md) and [installation checks for the optional HNDL wheel](docs/modernization.md).
 
 Current [finished-output rate guidance](docs/finished-output-learning-rates.md):
 **Warm Amber G=0.036, RAW32**, best of five saved matched-budget rates on four
@@ -33,6 +35,8 @@ Use **strength 1** for the calibrated effect. Same prompt, seed and sampler acro
 Built on [jimmycarter/krea2-turbo-bbox](https://huggingface.co/jimmycarter/krea2-turbo-bbox),
 `epoch-14-step-73184/transformer`. These are ordinary attention LoRAs. The originals
 were trained directly as LoRAs; the distills compress those linear adapters.
+
+[Measured Sliders GPU jobs](MEMORY.md#measured-sliders-provider-jobs) · [Provider JSON](docs/modal-provider.json)
 
 ## Samples
 
@@ -415,7 +419,7 @@ six paired captions, two cached trajectory seeds per pair, and preservation weig
 every fifth update. The base and text encoder stayed frozen. Source, configurations,
 validation and reproduction belong to [krea2-particle-sliders](https://github.com/HyperGAN/krea2-particle-sliders), following
 the release layout of [anima-particle-sliders](https://github.com/HyperGAN/anima-particle-sliders).
-The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. Fresh live training uses the joint2 winner (`particle-joint2-r16-v1`: shared-net rank-16 generator with one width-384 mixing net, and the joint2 comparator critic) through stock ParticleGAN 0.17.0, preset `unified_v17`, sigma 0.15, and RAW weights; archived cycle28 runs still load. Krea uses matched frozen positive and neutral spatial velocities. Resume and inference select the recipe from the saved run or adapter. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
+The published Final Boss and Eldritch originals are linear LoRAs trained with the historical velocity MSE loop. Its `winning_formulation()` / `particle-gmix-1600-v2` metadata did not execute a GAN update. Fresh live training uses the joint2 winner (`particle-joint2-r16-v1`: shared-net rank-16 generator with one width-384 mixing net, and the joint2 comparator critic) through stock ParticleGAN 0.20.0, preset `unified_v22`, sigma 0.15, and RAW weights; archived cycle28 runs still load. Krea uses matched frozen positive and neutral spatial velocities. Resume and inference select the recipe from the saved run or adapter. See [the formulation](FORMULATION.md) and [new cohort instructions](REPRODUCE.md).
 
 A pretrained Krea2 turbo-bbox smoke run completed two paired updates at 128 × 128 on a single RTX A6000. It attached 22,156,800 trainable parameters across 128 attention projections and one shared particle bank. The second update resumed from FULL. Standalone RAW reproduced the native OFF and ON responses on the edited training row, and the frozen transformer digest matched after reload. Held-out visual quality remains unmeasured. [Pretrained run, losses and weight hashes](evidence/anima-v2-pretrained-krea2-smoke.json).
 
