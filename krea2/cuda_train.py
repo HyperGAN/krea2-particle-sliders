@@ -338,8 +338,8 @@ def validate_args(args):
     validate_native_card(args)
     from .learning_rates import recipe_overrides
     recipe_overrides(lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
-    if getattr(args, 'training_profile', None) in PAIRED_PROFILES and (args.rank != 16 or args.gan_preset != 'unified_v20'):
-        raise ValueError(args.training_profile + ' requires rank 16 and preset unified_v20')
+    if getattr(args, 'training_profile', None) in PAIRED_PROFILES and (args.rank != 16 or args.gan_preset != 'unified_v22'):
+        raise ValueError(args.training_profile + ' requires rank 16 and preset unified_v22')
     if args.resume and args.load_te_lora:
         raise ValueError('--resume and --load_te_lora are mutually exclusive')
     if (args.steps < 1 or args.cache_seeds < 1 or args.save_every < 1 or args.rank < 1 or
