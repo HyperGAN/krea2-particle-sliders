@@ -62,8 +62,8 @@ pytest -q
 
 ## Shared formulation
 
-Fresh live training uses `particle-joint2-r16-v1` on core 0.20.0 and
-ParticleGAN 0.20.0 with `unified_v22`. The explicit legacy PEFT profile
+Fresh live training uses `particle-joint2-r16-v1` on core 0.20.1 and
+ParticleGAN 0.20.1 with `unified_v22`. The explicit legacy PEFT profile
 uses native spatial responses and PEFT leaves without a routed particle bank.
 The historical `winning_formulation()` / `particle-gmix-1600-v2` stamp did not
 execute the old live MSE loop as a GAN. See [FORMULATION.md](../FORMULATION.md). Hub id, Comfy node, turbo

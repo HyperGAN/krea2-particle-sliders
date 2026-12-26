@@ -1,5 +1,5 @@
 {
-  "base_commit": "b0559fda2469eb9658fba2928a8e34855c187aa7",
+  "base_commit": "ba9f80eea814f5000677522b0b307bb0f93a691f",
   "base_sources": {
     "__init__.py": "e177c4977e146c23bee342779199095bbc7d1b7a63f1448dd0393340f419cc47",
     "adaptive/__init__.py": "4c6c18d8f7154eb967ad60c0ff7dc301922f825cf13f300f8903081f55481fda",
@@ -27,18 +27,18 @@
     "scoped/__init__.py": "83539c71e401860e10a73e2edde68ee133006f21b592afae9cd23d4120fa0159",
     "scoped/api.py": "3431114a8ab4e811c8ef8da848a36cb819c7144f22bb556a0c9be478c76e36e1",
     "scoped/ownership.py": "0e809972e92f2a54ae2b8c7a86fdd1521b3b6b41805cbacb91aec414fefec5c4",
-    "scoped/policy.py": "e5fdd71fa8864867bc3c68d97f949a166daeb1deb0cd26b0fa1721793ca9fdd2",
-    "scoped/shared.lock.json": "6f529be4388070e7c0028b3c742cd96ded15d0e4a0240bb8dfe933e717d8f5be",
-    "shared.lock.json": "6f529be4388070e7c0028b3c742cd96ded15d0e4a0240bb8dfe933e717d8f5be",
+    "scoped/policy.py": "038e5bdb4e304bf2395ab47ada8d4b8bac9577e3cb0353da8cfc95c2953bdde2",
+    "scoped/shared.lock.json": "73e59e48431be161bee5a5928631556887c49707cfce8e04962470f600e5b21c",
+    "shared.lock.json": "73e59e48431be161bee5a5928631556887c49707cfce8e04962470f600e5b21c",
     "shared.py": "c709e95c1f96b8859c50a1a056624101cbbfe2d6ba634a10e22ec7a592bf31eb",
     "synthetic.py": "4cf0117626d842f2eecb908daeaa591e576b5c1736926a93737faec7e09ad91f",
     "tensor_digest.py": "b1f922743ab73d67807bf2ccd028f8bb62aa80f9822c50b17255790426aa19a0",
-    "train.py": "aa2b4ab651c1248e89106e4168f6474b98fb77bcc43038d6968c148f6668266c",
+    "train.py": "716754ddefc3c1b293ff92841ffe86dfdf6a35c4eca00e73474b33305cad7fef",
     "uni.py": "3852a98144b1c25e60ba2d746e3221563ddc3dcb9cca002eb13153fb15f59663"
   },
-  "core_commit": "2ce2b835e326b48d1316dfcc4a9b628a7d84e82c",
+  "core_commit": "34a7273c172cf4d6c3863c7e17137f876519c755",
   "product_sources": {
-    "__init__.py": "eb76bed308dab1ddb3aa9b8582ca9b1b84f06b9efe7d3dc4bc0255e2b363a3ef",
+    "__init__.py": "548972e3fa202771cb19ada578d472d336331395bf3c9ead8c724be7e66b8b7a",
     "__main__.py": "6f7c9e7bd53028643bad05a99de6a6c10191907427d083a9e21cb8e04e7ebb2b",
     "assets.json": "dbcaee29caf0e8c0e4f98efa3a5d6b8dec71513dc61a3fe942112bbe9120cf57",
     "assets.py": "20740f169350ae77bf9ff3a5f7b1f5941d6ec9fb646f09568c5ea74122168534",
