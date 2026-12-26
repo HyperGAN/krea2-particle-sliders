@@ -9,6 +9,7 @@ from pathlib import Path
 import hashlib
 import json
 import math
+import re
 
 from safetensors import safe_open
 from safetensors.torch import save_file
@@ -128,6 +129,22 @@ def load_raw(transformer, path):
                 raise ValueError(f'Invalid Krea RAW tensor {name}')
             value.copy_(tensor)
     return route
+
+
+def load_teacher(transformer, path, *, expected_sha256):
+    """Require the exact exported Joint2 parent before capturing LoRA targets."""
+    from particle_sliders.export_v2 import verify_receipt
+    raw = resolve_raw(path)
+    if raw is None or raw_profile(raw) != JOINT2:
+        raise ValueError('Krea2 distillation requires a Joint2 teacher')
+    proof = verify_receipt(raw)
+    if proof['sha256'] != expected_sha256:
+        raise ValueError('Krea2 distillation teacher checksum differs')
+    step, digest = proof.get('completed_steps'), proof.get('checkpoint_sha256')
+    if (type(step) is not int or step < 1 or not isinstance(digest, str)
+            or re.fullmatch(r'[0-9a-f]{64}', digest) is None):
+        raise ValueError('Krea2 distillation requires a fitted checkpoint receipt')
+    return load_raw(transformer, raw)
 
 
 class Attachment:

@@ -34,4 +34,18 @@ def verified_checkpoint(path):
     step = data.get('completed_steps')
     if type(step) is not int or step < 1:
         raise ValueError('invalid loaded adapter training step')
+    model = data['model_identity']
+    if ('export_policy' in data or native + '.export-v2.json' in actual
+            or ('export_policy' in model and model.get('steps') == step)):
+        from particle_sliders.export_v2 import EXPORT_V2, verify_receipt
+        if (data['schema'] != 'krea2-gan-adapter-paired-v1'
+                or data.get('export_policy') != EXPORT_V2
+                or model.get('export_policy', EXPORT_V2) != EXPORT_V2
+                or model.get('steps', step) != step
+                or native + '.export-v2.json' not in actual):
+            raise ValueError('missing or unexpected Krea2 export policy or receipt')
+        receipt = verify_receipt(path / native)
+        if (type(receipt.get('completed_steps')) is not int or receipt['completed_steps'] != step
+                or receipt.get('checkpoint_sha256') != checksums['training_state.pt']):
+            raise ValueError('Krea2 export receipt differs from the fitted checkpoint')
     return data

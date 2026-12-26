@@ -6,6 +6,12 @@
 
 > **Current source: core 0.20.1 / ParticleGAN 0.20.1.** See [the runtime and checkpoint guide](LIFECYCLE.md) and [installation checks for the optional HNDL wheel](docs/modernization.md).
 
+Fresh Joint2 training now runs [Export V2](REPRODUCE.md#export-v2-and-distillation)
+after saving the final FULL checkpoint. Final previews and new distillations use the
+verified native export. The memory estimates above predate this additional
+calibration and replay. The historical release samples below retain their
+original training and distillation methods.
+
 Current [finished-output rate guidance](docs/finished-output-learning-rates.md):
 **Warm Amber G=0.036, RAW32**, best of five saved matched-budget rates on four
 examined cases (mean intended-effect ON−OFF gain 0.012435747931400934).
