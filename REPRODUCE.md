@@ -19,8 +19,9 @@ python scripts/train_krea2.py --dummy --save_dir /tmp/krea2-diagnostic
 python scripts/infer_krea2.py --help
 ```
 
-The exact installed API is `particle_sliders.engine.ConditionalParticleGAN`, from
-`subdirectory=packages/particle-sliders-core`, using ParticleGAN 0.20.1 and the shared `AnimaV2Game` recipe identity.
+The installed `particle_sliders.engine.ConditionalParticleGAN` API comes from
+`subdirectory=packages/particle-sliders-core`. Fresh jobs use its `Joint2Game`
+subclass with ParticleGAN 0.20.1.
 The diagnostic downloads no weights and trains no Krea2 slider. Tests execute
 both public presets through actual tiny Krea2 models on CPU.
 
@@ -39,8 +40,8 @@ python scripts/train_krea2.py --live --allow_hub \
   --model_id jimmycarter/krea2-turbo-bbox \
   --transformer_subfolder epoch-14-step-73184/transformer \
   --skeleton_model krea/Krea-2-Raw \
-  --gan_preset bispf_optimized --gan_batch_size 2 \
-  --steps 400 --lr 0.00005 --save_dir outputs/new-gan-cohort
+  --gan_preset unified_v22 --gan_batch_size 2 \
+  --steps 400 --save_dir outputs/new-gan-cohort
 ```
 
 The default frozen revisions are exact commit SHAs. Native rendering remains
@@ -77,5 +78,23 @@ python scripts/infer_krea2.py --live \
   --save_dir outputs/new-gan-samples
 ```
 
-Full GAN state and inference export are separate. Loading an inference export
-cannot resume training. There is no routed particle bank or trained negative pole.
+## Export V2 and distillation
+
+Fresh Joint2 fits write the original network, particle bank and optimizer to
+`training_state.pt` before calibration. Only that FULL packet resumes training.
+At the final step the Export V2 calibrator uses at most 32 frozen training
+responses, grouping all trajectory states sharing a neutral prompt. It may
+keep the fitted weights unchanged. Interim checkpoints retain raw snapshots.
+
+Both the final native `.safetensors` and `gan_adapter.pt` contain the serving
+weights. The adjacent `.safetensors.export-v2.json` records the gate result,
+step and hashes of the native teacher and FULL packet. The final previews use
+the verified native file. Keep the receipt with it. To capture responses for
+a new standalone distillation, use
+`krea2.paired.load_teacher(transformer, path, expected_sha256=parent_sha)`
+with the recorded native SHA-256. Attach the returned route at the chosen
+serving strength. The calibration report's alpha is a solver parameter.
+
+The historical Final Boss and Eldritch release script compresses their
+original linear PEFT LoRAs. Those archived distills have no Export V2 claim.
+The earlier GPU memory estimates exclude final calibration and replay.

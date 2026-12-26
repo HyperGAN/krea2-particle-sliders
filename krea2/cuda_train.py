@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 
 import numpy as np
@@ -24,7 +25,7 @@ from particle_sliders.lifecycle import advance, atomic_save
 from peft import LoraConfig, get_peft_model, get_peft_model_state_dict
 from PIL import Image, ImageDraw
 
-from krea2.checkpoints import verified_checkpoint
+from krea2.checkpoints import file_digest, verified_checkpoint
 from krea2.paired import PAIRED_PROFILES
 from krea2.tensor_digest import update_tensor
 from krea2.grounding import check_token_budget, validate_grounding
@@ -183,7 +184,7 @@ class CudaUNI:
     @contextlib.contextmanager
     def scale(self, value):
         if attachment := getattr(self.model, '_krea_cycle28', None):
-            with attachment.scaled(value):
+            with attachment.route.scaled(value):
                 yield
             return
         # Shared context keeps alpha/rank and heterogeneous layer scales intact.
@@ -267,16 +268,45 @@ class CudaUNI:
         return result
 
     def checkpoint(self, step, game):
-        game_state, exported = game.state_dict(), game.export_state_dict()
+        game_state = game.state_dict()
         if game_state['completed_steps'] != step:
             raise ValueError('checkpoint step differs from shared game')
         dest = self.out / f'checkpoint-{step:04d}'
         dest.mkdir(exist_ok=False)
+        # This packet owns the original optimizer, RNG, bank and fitted weights.
+        # Serialize before installing a serving correction on the live adapter.
+        full = dest / 'training_state.pt'
+        atomic_save(full, game_state)
+        identity = game_state.get('config', {}).get('backend', {}).get('model_identity')
+        del game_state
+        raw = dest / f'{self.args.name}.safetensors'
+        delivery = {}
         if attachment := getattr(self.model, '_krea_cycle28', None):
-            from .paired import CHECKPOINT_SCHEMA, save_raw, transformer_digest
+            from .paired import CHECKPOINT_SCHEMA, JOINT2, save_raw, transformer_digest
             if not hasattr(self, '_transformer_digest'):
                 self._transformer_digest = transformer_digest(self.model)
-            save_raw(attachment, dest / f'{self.args.name}.safetensors', self._transformer_digest)
+            final = attachment.route.profile == JOINT2 and step == game.recipe.total_steps
+            if final and (not getattr(self.args, 'resume', None) or 'export_policy' in identity):
+                from particle_sliders.export_v2 import EXPORT_V2, export_weights, write_receipt
+                # The lazy provider repeats slots for the native 4:1 mixture.
+                # Keep all seeds, timesteps and repeated slots of a prompt together.
+                def prompt_group(index, row):
+                    return game.rows._address(index)[0]['prompt']
+
+                # A serialization or receipt failure leaves the FULL intact and
+                # no apparent serving file in the checkpoint directory.
+                with TemporaryDirectory(dir=dest) as pending:
+                    stage = Path(pending)
+                    with export_weights(game, groups=prompt_group) as receipt:
+                        save_raw(attachment, stage / raw.name, self._transformer_digest)
+                        atomic_save(stage / 'gan_adapter.pt', game.export_state_dict())
+                    write_receipt(stage / raw.name, dict(
+                        receipt, checkpoint_sha256=file_digest(full), completed_steps=step))
+                    for name in ('gan_adapter.pt', raw.name + '.export-v2.json', raw.name):
+                        (stage / name).rename(dest / name)
+                delivery['export_policy'] = EXPORT_V2
+            else:
+                save_raw(attachment, raw, self._transformer_digest)
             schema = CHECKPOINT_SCHEMA
         else:
             schema = 'krea2-gan-adapter-v1'
@@ -286,17 +316,54 @@ class CudaUNI:
             self.pipe.save_lora_weights(dest, transformer_lora_layers=state,
                                         weight_name=f'{self.args.name}.safetensors',
                                         transformer_lora_adapter_metadata=json.loads((dest / 'adapter_config.json').read_text()))
-        atomic_save(dest / 'training_state.pt', game_state)
-        atomic_save(dest / 'gan_adapter.pt', exported)
-        from krea2.engine import file_digest
+        if not delivery:
+            atomic_save(dest / 'gan_adapter.pt', game.export_state_dict())
         write_json(dest / 'adapter_identity.json', dict(
             schema=schema, completed_steps=step,
-            native_weights=f'{self.args.name}.safetensors',
-            model_identity=game_state.get('config', {}).get('backend', {}).get('model_identity'),
+            native_weights=raw.name, model_identity=identity, **delivery,
             files={p.name: file_digest(p) for p in dest.iterdir() if p.is_file()}))
         write_json(self.out / 'latest_checkpoint.json', dict(step=step, path=str(dest.resolve())))
         print(f'Saved {dest}', flush=True)
         return dest
+
+    @contextlib.contextmanager
+    def open_delivery(self, checkpoint):
+        """Use the verified file for every final preview, including a resumed run."""
+        from .paired import load_teacher
+        identity = verified_checkpoint(checkpoint)
+        name = identity['native_weights']
+        teacher = load_teacher(self.model, checkpoint / name, expected_sha256=identity['files'][name])
+        # Native checkpoint wrappers capture the original route by reference.
+        # Keep its hooks, parameter objects and scale context alive for replay.
+        route = self.model._krea_cycle28.route
+        before = {k: t.to('cpu', copy=True) for k, t in route.state_dict().items()}
+        try:
+            route.load_state_dict(teacher.state_dict(), strict=True)
+            del teacher
+            yield identity['files'][name]
+        finally:
+            route.load_state_dict(before, strict=True)
+
+
+def _copy_delivery(checkpoint, identity, out, name):
+    """Branch from a completed FULL without fitting a second correction."""
+    from particle_sliders.export_v2 import EXPORT_V2
+    if identity.get('export_policy') != EXPORT_V2:
+        raise ValueError('Completed run is missing its Export V2 delivery')
+    step = identity['completed_steps']
+    dest = out / f'checkpoint-{step:04d}'
+    dest.mkdir(exist_ok=False)
+    old, new = identity['native_weights'], f'{name}.safetensors'
+    rename = {old: new, old + '.export-v2.json': new + '.export-v2.json'}
+    files = {}
+    for source, digest in identity['files'].items():
+        target = rename.get(source, source)
+        shutil.copyfile(checkpoint / source, dest / target)
+        files[target] = digest
+    write_json(dest / 'adapter_identity.json', dict(identity, native_weights=new, files=files))
+    verified_checkpoint(dest)
+    write_json(out / 'latest_checkpoint.json', dict(step=step, path=str(dest.resolve())))
+    return dest
 
 
 def make_grid(images, scales, dest, title):
@@ -366,7 +433,6 @@ def validate_adapter_identity(path, current_contract):
 
 
 def run_contract(args, prompts):
-    from krea2.engine import file_digest
     from krea2.card import resolve_source
     plan = resolve_source(args.model_id, subfolder=args.transformer_subfolder,
                           transformer=args.transformer, skeleton=args.skeleton_model)
@@ -391,9 +457,12 @@ def run_contract(args, prompts):
         particlegan=importlib.metadata.version('particlegan'), source_sha256={p.name: file_digest(p) for p in
             sorted(Path(__file__).parent.glob('*.py'))}, objective='g_adv;d_adv+public_penalty', particles=None)
     if getattr(args, 'training_profile', None) in PAIRED_PROFILES:
-        from .paired import recipe_for
+        from .paired import JOINT2, recipe_for
         recipe = recipe_for(args.training_profile)
         contract.update(training_profile=recipe.PROFILE, particles=[256, 4], geometry=recipe.geometry())
+        if recipe.PROFILE == JOINT2 and not args.load_te_lora:
+            from particle_sliders.export_v2 import EXPORT_V2
+            contract['export_policy'] = EXPORT_V2
     return contract
 
 
@@ -407,6 +476,14 @@ def train_cuda(args, prompts, meta, formulation):
         if not args.load_te_lora and (not prompt.positive.strip() or prompt.positive.strip() == prompt.neutral.strip()):
             raise ValueError('edit teacher requires distinct positive and neutral prompts')
     contract = run_contract(args, prompts)
+    if args.resume:
+        checkpoint = Path(args.resume).resolve()
+        source_run = checkpoint.parent
+        previous = json.loads((source_run / 'run.json').read_text())
+        if 'export_policy' not in previous['training_contract']:
+            # A previous cohort still has to pass every original source, model,
+            # cache and game identity check. Its original delivery stays RAW.
+            contract.pop('export_policy', None)
     out = Path(args.save_dir).resolve()
     if args.load_te_lora and out.exists() and any(out.iterdir()):
         raise ValueError('sample-only output requires a new empty directory')
@@ -422,9 +499,6 @@ def train_cuda(args, prompts, meta, formulation):
             raise ValueError('teacher cache source/model/prompt contract differs')
     continuation = None
     if args.resume:
-        checkpoint = Path(args.resume).resolve()
-        source_run = checkpoint.parent
-        previous = json.loads((source_run / 'run.json').read_text())
         if previous.get('training_contract') != contract:
             raise ValueError('resume source/model/prompt/objective contract differs; use a new cohort')
         receipt = verified_checkpoint(checkpoint)
@@ -532,6 +606,7 @@ def train_cuda(args, prompts, meta, formulation):
     status = dict(phase='loading', step=0, total_steps=args.steps)
     write_json(out / 'status.json', status)
     started = time.time()
+    playback = contextlib.ExitStack()
     try:
         backend = CudaUNI(args, texts, out)
         frozen_identity = getattr(backend, '_loaded_frozen_identity', None) or backend.frozen_identity()
@@ -578,7 +653,7 @@ def train_cuda(args, prompts, meta, formulation):
                 cache = dict(edit=edit, preserve=preserve, key=cache_contract)
                 torch.save(cache, cache_path)
             print(f'Teacher cache ready: {len(cache["edit"])} edit states, {len(cache["preserve"])} preservation states', flush=True)
-            from krea2.engine import build_game, file_digest
+            from krea2.engine import build_game
             game = build_game(backend, cache, cache_sha256=file_digest(cache_path),
                 model_identity=cache_contract, total_steps=args.steps, seed=args.seed,
                 batch_size=args.gan_batch_size, preset=args.gan_preset, lr=args.lr, d_lr_mult=getattr(args, 'd_lr_mult', None))
@@ -586,9 +661,20 @@ def train_cuda(args, prompts, meta, formulation):
                 game.load_state_dict(state)
                 del state
                 if continuation is not None and game.completed_steps == args.steps:
-                    backend.checkpoint(game.completed_steps, game)
+                    if 'export_policy' in contract:
+                        _copy_delivery(checkpoint, receipt, out, args.name)
+                    else:
+                        backend.checkpoint(game.completed_steps, game)
             write_json(out / 'gan_protocol.json', game.state_dict()['config'])
             status['phase'] = 'training'
+            def first_preview(step):
+                preview = []
+                for scale in (0., 1.):
+                    image = backend.generate(verify[0], scale, args.sample_seed, args.sample_resolution)
+                    image.save(out / f'preview-step-{step:04d}-scale-{scale:g}.png')
+                    preview.append(image)
+                make_grid([preview], (0., 1.), out / f'preview-step-{step:04d}.png', titles[:1])
+
             with (out / 'train.jsonl').open('a', buffering=1) as log:
                 while game.completed_steps < args.steps:
                     tick = time.time()
@@ -602,17 +688,17 @@ def train_cuda(args, prompts, meta, formulation):
                     print(f'Step {step}/{args.steps}: g_adv={stats["g_adv"]:.6f} d_adv={stats["d_adv"]:.6f}', flush=True)
                     if step % args.save_every == 0 or step == args.steps:
                         backend.checkpoint(step, game)
-                        if step == args.save_every:
-                            preview = []
-                            for scale in (0., 1.):
-                                image = backend.generate(verify[0], scale, args.sample_seed, args.sample_resolution)
-                                image.save(out / f'preview-step-{step:04d}-scale-{scale:g}.png')
-                                preview.append(image)
-                            make_grid([preview], (0., 1.), out / f'preview-step-{step:04d}.png', titles[:1])
+                        if step == args.save_every and step < args.steps:
+                            first_preview(step)
             completed_steps = game.completed_steps
             del game
             if backend.frozen_identity() != frozen_identity:
                 raise RuntimeError('frozen model changed during training')
+            if 'export_policy' in contract:
+                delivery = backend.open_delivery(out / f'checkpoint-{completed_steps:04d}')
+                status['teacher_sha256'] = playback.enter_context(delivery)
+            if args.steps == args.save_every:
+                first_preview(completed_steps)
         status['phase'] = 'sampling'
         status['training_elapsed_seconds'] = time.time() - started
         write_json(out / 'status.json', status)
@@ -648,6 +734,7 @@ def train_cuda(args, prompts, meta, formulation):
                 status.update(samples_completed=len(sample_meta), elapsed_seconds=time.time() - started)
                 write_json(out / 'status.json', status)
         write_json(samples / 'metadata.json', dict(samples=sample_meta, steps=8, guidance=0., mu=1.15))
+        playback.close()
         status.update(phase='complete', step=completed_steps, elapsed_seconds=time.time() - started)
         write_json(out / 'status.json', status)
         print(f'Complete: {out}', flush=True)
@@ -655,4 +742,6 @@ def train_cuda(args, prompts, meta, formulation):
         status.update(phase='failed', error=f'{type(exc).__name__}: {exc}')
         write_json(out / 'status.json', status)
         raise
+    finally:
+        playback.close()
     return out / 'status.json'

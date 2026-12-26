@@ -80,15 +80,39 @@ def main():
         require((identity['completed_steps'], identity['native_weights']) == (run['steps'], weights.name),
                 'Final checkpoint receipt differs from the training step or export')
     exported = load_file(weights)
-    peft = load_file(checkpoint / 'adapter_model.safetensors')
-    expected = {'transformer.' + key.removeprefix('base_model.model.'): value
-                for key, value in peft.items()}
-    require(exported.keys() == expected.keys(), 'Diffusers and PEFT keys differ')
-    require(all(torch.equal(value, expected[key]) for key, value in exported.items()),
-            'Diffusers and PEFT weights differ')
     require(all(torch.isfinite(value).all().item() for value in exported.values()), 'Non-finite adapter')
-    require(any(value.count_nonzero().item() for key, value in exported.items() if 'lora_B' in key),
-            'No updated LoRA B weights')
+    if gan and identity['schema'] == 'krea2-gan-adapter-paired-v1':
+        from krea2.paired import raw_profile
+        engine = torch.load(checkpoint / 'gan_adapter.pt', map_location='cpu', weights_only=True)
+        require(engine.get('schema') == 'conditional-engine-adapter-v1'
+                and engine.get('completed_steps') == run['steps']
+                and engine['config']['backend']['model_identity'] == identity['model_identity'],
+                'Engine export does not match the native checkpoint')
+        expected = engine['network']
+        require(exported.keys() == expected.keys() and all(
+            t.dtype == expected[k].dtype == torch.float32 and torch.equal(t, expected[k])
+            for k, t in exported.items()), 'Native and engine weights differ')
+        require(any(v.count_nonzero().item() for k, v in exported.items() if k.endswith('.up.weight')),
+                'No updated paired up weights')
+        contract = run['training_contract']
+        require(raw_profile(weights) == contract['training_profile']
+                and identity.get('export_policy') == contract.get('export_policy'),
+                'Native profile or export policy differs from training')
+        checks = dict(native_export_matches_engine=True)
+        if 'export_policy' in identity:
+            require(status.get('teacher_sha256') == identity['files'][weights.name],
+                    'Final previews used a different teacher')
+            checks.update(export_policy=identity['export_policy'], teacher_sha256=status['teacher_sha256'])
+    else:
+        peft = load_file(checkpoint / 'adapter_model.safetensors')
+        expected = {'transformer.' + key.removeprefix('base_model.model.'): value
+                    for key, value in peft.items()}
+        require(exported.keys() == expected.keys(), 'Diffusers and PEFT keys differ')
+        require(all(torch.equal(value, expected[key]) for key, value in exported.items()),
+                'Diffusers and PEFT weights differ')
+        require(any(value.count_nonzero().item() for key, value in exported.items() if 'lora_B' in key),
+                'No updated LoRA B weights')
+        checks = dict(diffusers_export_matches_peft=True)
     metadata = json.loads((root / 'samples/metadata.json').read_text())
     require((metadata['steps'], metadata['guidance'], metadata['mu']) == (8, 0, 1.15),
             'Sample settings differ from the native card')
@@ -109,7 +133,7 @@ def main():
         gradient_check_contract=('shared ConditionalParticleGAN finite-gradient gate' if gan
                                  else 'historical clipped-gradient norm log'),
         adapter_tensors=len(exported), adapter_parameters=sum(v.numel() for v in exported.values()),
-        adapter_finite=True, diffusers_export_matches_peft=True,
+        adapter_finite=True, **checks,
         adapter_sha256=hashlib.sha256(weights.read_bytes()).hexdigest(),
         objective=run['objective'], optimized_mse=not gan,
         recent_edit_error_over_base=(sum(r['raw_loss'] for r in recent) / sum(r['baseline_gap'] for r in recent)

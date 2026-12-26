@@ -175,7 +175,8 @@ def test_bad_live_arguments_rejected_before_model_load(overrides):
         validate_args(args)
 
 
-def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monkeypatch):
+@pytest.mark.parametrize('profile', ['legacy-peft', 'particle-joint2-r16-v1'])
+def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monkeypatch, profile):
     """Replace only resource loading/rendering; execute real native fields and GAN updates."""
     import json
     from PIL import Image
@@ -187,7 +188,11 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
     import krea2.engine as bridge
     built = []
     def cpu_native(args, texts, out):
-        native, _, _ = fixture()
+        if profile == 'legacy-peft':
+            native, _, _ = fixture()
+        else:
+            from krea2.synthetic import staged_native
+            native = staged_native(profile=profile)
         native.args, native.out = args, out
         object.__setattr__(native.pipe, 'scheduler', FlowMatchEulerDiscreteScheduler())
         native.pipe.vae = torch.nn.Linear(2, 2).requires_grad_(False)
@@ -220,7 +225,8 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
     prompts.write_text('rows:\n  - target: neutral\n    neutral: neutral\n    positive: positive\n    action: enhance\n')
     original, continued = tmp_path / 'original', tmp_path / 'continued'
     command = ['--live', '--prompts_file', str(prompts), '--save_dir', str(original),
-               '--training-profile', 'legacy-peft', '--steps', '5', '--rank', '2', '--resolution', '32', '--sample_resolution', '32',
+               '--training-profile', profile, '--steps', '5', '--rank', '2' if profile == 'legacy-peft' else '16',
+               '--resolution', '32', '--sample_resolution', '32',
                '--final_resolution', '0', '--save_every', '2', '--cache_seeds', '1']
     with pytest.raises(RuntimeError, match='simulated interruption'):
         train(parse_args(command))
@@ -263,6 +269,17 @@ def test_full_live_dispatch_crash_and_new_directory_resume_on_cpu(tmp_path, monk
         receipt = json.loads((branch / 'verification.json').read_text())
         assert receipt['scale_zero_reference'] == live.OFF_BASELINE
         assert receipt['sample_files_verified'] == 9
+        if profile != 'legacy-peft':
+            assert receipt['native_export_matches_engine']
+            assert receipt['export_policy'] == 'paired-up-v2'
+            assert receipt['teacher_sha256'] == receipt['adapter_sha256']
+            assert 'diffusers_export_matches_peft' not in receipt
+    if profile != 'legacy-peft':
+        status_path = final / 'status.json'
+        status_path.write_text(json.dumps(dict(json.loads(status_path.read_text()), teacher_sha256='0' * 64)))
+        with pytest.raises(ValueError, match='different teacher'):
+            verify_slider_run.main()
+        assert not (final / 'verification.json').exists()
     with (final / 'checkpoint-0005/training_state.pt').open('ab') as stream:
         stream.write(b'stale state')
     args.resume, args.save_dir = str(final / 'checkpoint-0005'), str(tmp_path / 'invalid')
