@@ -112,17 +112,17 @@
   "hndl_version": "0.10.0",
   "hndl_wheel_sha256": "e36a92da0cd34304c05c477a81d37c61dbab10d724bd07b421149f93b3b8c188",
   "hypergan": {
-    "__init__.py": "730cd3f0c830d1ee60e1b8289a184c79f701d9532736e1c840e5316d9e1df9e8",
+    "__init__.py": "bec14629ec51909ac1396a94eae66f3722e9ebe4ca25adfa68b1b9b26ff9c280",
     "diff_augment.py": "c24718e79fbc31b98d2f3654a89fdd742b31e32a0443ba03d603ccdf7d507a5b",
     "hndl_augmentation.py": "892bf6c3fd4b4118d2ce675e95be7587d1608249dc0bebeb3a7d3f05fd5dfe01",
     "hndl_networks.py": "b2a1abb04ce987aebf53c5b386a90ec10b9f4e276f5cf34e01a980be4f7bb3aa",
     "network_config.py": "f4ac3f38dae063b68b5b89433aaff1c632d943586e00aee98695dac454233f59",
     "pretrained_providers.py": "5b526ab2acf51d69e5481f0c23512fdbf65ed9d5a9aca46393fe63b4d8f2765d"
   },
-  "hypergan_commit": "8eba0e15a5c0865b8d8fdf603ef35edb8756f279",
+  "hypergan_commit": "c667a8eb5d4be43484be6c519d378f53c1d8f1ac",
   "hypergan_ref": "develop",
   "hypergan_repository": "https://github.com/HyperGAN/HyperGAN",
-  "particlegan_version": "0.20.0",
+  "particlegan_version": "0.20.1",
   "profile": "hypergan-hndl-v2",
   "schema": "particle-sliders-hypergan-hndl-profile-v2"
 }
